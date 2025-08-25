@@ -33,9 +33,9 @@ class Tracker:
             x, y, w, h = self.ROI
             mask = (events[:, 1] >= x) & (events[:, 1] < x + w) & (events[:, 2] >= y) & (events[:, 2] < y + h)
             eventsROI = events[mask]
-            if len(events) == 0:
+            if len(eventsROI) == 0:
                 print("No events in the ROI!")
-                return
+                continue
 
             flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
 
@@ -46,9 +46,9 @@ class Tracker:
 
             print(f"Cost Original: {costOriginal.item()}, Cost Warped: {costWarped.item()}")
 
-            iweOriginal = self.calculate_iwe(events)
+            iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
             warped_events, _ = self.warp_events(events, flow, reference=0.5)
-            iweWarpedMiddle = self.calculate_iwe(warped_events)
+            iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
             # Update the ROI based on the flow
             x += flow[0].item()
@@ -83,8 +83,9 @@ class Tracker:
 
         return warpedEvents, dt
 
-    def calculate_iwe(self, events):
+    def calculate_iwe_and_iwe_deriv(self, events, dt = 0): # musze podać dt bo wyrzuci błąd jeśli iwe i iwe_deriv są w jednej funkcji
         image = events.new_zeros((self.height * self.width))
+        image_deriv = events.new_zeros((self.height * self.width, 2))
         floor_xy = torch.floor(events[..., 1:3] + 1e-6)
         frac_xy = events[..., 1:3] - floor_xy
         floor_xy = floor_xy.long()
@@ -105,37 +106,6 @@ class Tracker:
         w_pos1 = (1 - frac_xy[..., 0]) * frac_xy[..., 1]
         w_pos2 = frac_xy[..., 0] * (1 - frac_xy[..., 1])
         w_pos3 = frac_xy[..., 0] * frac_xy[..., 1]
-
-        vals = torch.cat([w_pos0, w_pos1, w_pos2, w_pos3], dim=-1)
-        vals = vals * inds_mask
-        image.scatter_add_(0, inds, vals)
-
-        image = image.reshape((self.height, self.width))
-
-        image = image[None, ...]
-        if self.blurSigma > 0:
-            image = gaussian_blur(image, kernel_size=3, sigma=self.blurSigma)
-
-        return torch.squeeze(image)
-
-    def calculate_iwe_deriv(self, events, dt):
-        image_deriv = events.new_zeros((self.height * self.width, 2))
-        floor_xy = torch.floor(events[..., 1:3] + 1e-6)
-        frac_xy = events[..., 1:3] - floor_xy
-        floor_xy = floor_xy.long()
-        x = floor_xy[..., 0]
-        y = floor_xy[..., 1]
-
-        inds = torch.cat(
-            [x + y * self.width, x + (y + 1) * self.width, (x + 1) + y * self.width, (x + 1) + (y + 1) * self.width],
-            dim=-1)
-        inds_mask = torch.cat([
-            (0 <= x) * (x < self.width) * (0 <= y) * (y < self.height),
-            (0 <= x) * (x < self.width) * (0 <= y + 1) * (y + 1 < self.height),
-            (0 <= x + 1) * (x + 1 < self.width) * (0 <= y) * (y < self.height),
-            (0 <= x + 1) * (x + 1 < self.width) * (0 <= y + 1) * (y + 1 < self.height)], dim=-1)
-        inds = (inds * inds_mask).long()
-
         dx_pos0 = -(1-frac_xy[..., 1])
         dx_pos1 = -frac_xy[..., 1]
         dx_pos2 = 1 - frac_xy[..., 1]
@@ -159,6 +129,16 @@ class Tracker:
             dy_pos2 * dt,
             dy_pos3 * dt
         ], dim=-1)
+        vals = torch.cat([w_pos0, w_pos1, w_pos2, w_pos3], dim=-1)
+        vals = vals * inds_mask
+        image.scatter_add_(0, inds, vals)
+
+        image = image.reshape((self.height, self.width))
+
+        image = image[None, ...]
+        if self.blurSigma > 0:
+            image = gaussian_blur(image, kernel_size=3, sigma=self.blurSigma)
+
         vals = torch.stack([d_wrt_vx, d_wrt_vy], dim=-1)  # (N,4,2)
         vals = vals * inds_mask[..., None]
 
@@ -167,11 +147,11 @@ class Tracker:
 
         image_deriv = image_deriv.reshape((self.height, self.width, 2))
         image_deriv = image_deriv[None, ...]
-        if self.blurSigma > 0:
-            image = gaussian_blur(image_deriv, kernel_size=3, sigma=self.blurSigma)
-
-        return torch.squeeze(image_deriv)
-    def gradient_loss(self, iwe):
+        # to psuje działanie skryptu
+        # if self.blurSigma > 0:
+        #     image_deriv = gaussian_blur(image_deriv, kernel_size=3, sigma=self.blurSigma)
+        return torch.squeeze(image), torch.squeeze(image_deriv)
+    def variance_loss(self, iwe):
         flattened = iwe.view(-1)
         n = flattened.numel()
         total = torch.sum(flattened)
@@ -192,16 +172,13 @@ class Tracker:
         return grad
 
     def calculate_cost(self, events, flow):
-        iweOriginal = self.calculate_iwe(events)
+        iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
         eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
-        iweMiddle = self.calculate_iwe(eventsWarpedMiddle)
-        iweDerivMiddle = self.calculate_iwe_deriv(eventsWarpedMiddle, dt)
-        lossOriginal = self.gradient_loss(iweOriginal.detach())
-        lossWarpedMiddle = self.gradient_loss(iweMiddle)
+        iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
+        lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
-        loss = lossOriginal/lossWarpedMiddle
-        return loss, gradDerivMiddle
-    def optimize(self, events, flow0, device, maxIterations=200, lr=5):
+        return lossWarpedMiddle, gradDerivMiddle
+    def optimize(self, events, flow0, device, maxIterations=200, lr=2):
         flow = flow0.clone().to(device).double()
         flow.requires_grad = False
 
