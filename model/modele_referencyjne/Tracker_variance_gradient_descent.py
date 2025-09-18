@@ -18,7 +18,7 @@ class Tracker:
         self.ROI = initialROI
         self.numberParameters = 2  # vx, vy
         self.maxIterations = 200
-        self.blurSigma = 1
+        self.blurSigma = 0
 
     def process_events(self):
         # Get the events between the specified indices
@@ -147,10 +147,13 @@ class Tracker:
 
         image_deriv = image_deriv.reshape((self.height, self.width, 2))
         image_deriv = image_deriv[None, ...]
+
         # to psuje działanie skryptu
-        # if self.blurSigma > 0:
-        #     image_deriv = gaussian_blur(image_deriv, kernel_size=3, sigma=self.blurSigma)
+        if self.blurSigma > 0:
+            image_deriv = gaussian_blur(image_deriv, kernel_size=3, sigma=self.blurSigma)
+
         return torch.squeeze(image), torch.squeeze(image_deriv)
+    
     def variance_loss(self, iwe):
         flattened = iwe.view(-1)
         n = flattened.numel()
@@ -178,7 +181,8 @@ class Tracker:
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
-    def optimize(self, events, flow0, device, maxIterations=200, lr=2):
+
+    def optimize(self, events, flow0, device, maxIterations=200, lr=5):
         flow = flow0.clone().to(device).double()
         flow.requires_grad = False
 
@@ -188,6 +192,21 @@ class Tracker:
             if i % 10 == 0 or i == maxIterations - 1:
                 print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
         return flow
+    
+    def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):
+        flow = flow0.clone().to(device).double()
+        flow.requires_grad = True
+        optimizer = torch.optim.Adam([flow], lr=lr)
+
+        for i in range(maxIterations):
+            optimizer.zero_grad()
+            loss, _ = self.calculate_cost(events, flow)
+            loss.backward()
+            optimizer.step()
+            if i % 10 == 0 or i == maxIterations - 1:
+                print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
+        return flow.detach()
+    
     def display_iwe(self, image):
         # Display the image
         image_np = image.cpu().detach().numpy()
