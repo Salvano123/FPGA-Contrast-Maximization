@@ -78,20 +78,37 @@ class Tracker:
                 break
 
     def warp_events(self, events, flow, reference):
+        print("==== DEBUG: warp_events ====")
+        print(f"Total events: {len(events)}")
+
         ts = [e[0] for e in events]  # 32c0u
+        print(f"First 5 timestamps original: {[t for t in ts[:5]]}")
 
         maxTs = ts[-1]  # 32c0u
         minTs = ts[0]  # 32c0u
+        print(f"minTs: {minTs}, maxTs: {maxTs}")
         tSpan = maxTs - minTs  # 32c0u
+        print(f"tSpan: {tSpan}")
+
         tsRef = minTs + tSpan * reference  # 9c17u
-        dt = [(t - tsRef) / tSpan for t in ts]  # z15c0u (max 20000 około, jeśli wyrzucimy tSpan)
+        print(f"tsRef (reference time): {tsRef}")
+
+        dt = [(Fxp(t, True, 15, 0) - Fxp(tsRef, True, 15, 0)) for t in ts]  # z15c0u
+        print("First 5 dt values:")
+        for i in range(min(5, len(dt))):
+            print(f"  dt[{i}] = {(dt[i])}")
 
         warpedEvents = []
 
-        for i, e in enumerate(events):
+        for i, e in enumerate(events[:10]):  # debug tylko pierwszych 10 zdarzeń
             t = dt[i]  # z24c25u
-            x_new = e[1] - t * flow[0]  # 8c0u - z24c25u * z8c16u (dużo i cały czas będzię się zwiększać)
+            x_new = e[1] - t * flow[0]  # 8c0u - z24c25u * z8c16u
             y_new = e[2] - t * flow[1]
+
+            print(f"Event {i}: original x={e[1]}, y={e[2]}, t={t}")
+            print(f"  Flow: ({flow[0]}, {flow[1]})")
+            print(f"  New coords: x_new={x_new}, y_new={y_new}")
+
             warpedEvents.append([
                 Fxp(t, signed=True, n_word=15, n_frac=0),
                 Fxp(x_new, signed=False, n_word=19, n_frac=8),
@@ -99,11 +116,25 @@ class Tracker:
                 e[3]
             ])
 
+        for i, e in enumerate(events[10:]):
+            t = dt[i]  # z24c25u
+            x_new = e[1] - t * flow[0]  # 8c0u - z24c25u * z8c16u
+            y_new = e[2] - t * flow[1]
+
+            warpedEvents.append([
+                Fxp(t, signed=True, n_word=15, n_frac=0),
+                Fxp(x_new, signed=False, n_word=19, n_frac=8),
+                Fxp(y_new, signed=False, n_word=18, n_frac=8),
+                e[3]
+            ])
+        print(f"Total warped events: {len(warpedEvents)}")
+        print("==== END DEBUG ====")
+        print(warpedEvents)
         return warpedEvents, dt
 
     def calculate_iwe_and_iwe_deriv(self, events, dt=None):
         if dt is None:
-            dt = [Fxp(0, signed=True, n_word=32, n_frac=16) for _ in range(len(events))]
+            dt = [Fxp(0, signed=True, n_word=15, n_frac=0) for _ in range(len(events))]
         image = [Fxp(0, False, 32, 16) for _ in range(int(self.height * self.width))]
         image_deriv = [[Fxp(0, False, 32, 16), Fxp(0, False, 32, 16)] for _ in range(int(self.height * self.width))]
 
@@ -112,12 +143,12 @@ class Tracker:
 
         # Obliczamy floor i frac dla każdego zdarzenia
         for e in events:
-            x = Fxp(e[1].val, signed=False, n_word=11, n_frac=0, rounding='floor')
-            y = Fxp(e[2].val, signed=False, n_word=10, n_frac=0, rounding='floor')
+            x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
+            y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
 
-            frac_x = Fxp((e[1] - x).val, signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y).val, signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
             frac_xy.append([frac_x, frac_y])
 
         inds = []
@@ -158,7 +189,7 @@ class Tracker:
         dy_pos3 = []
 
         for fx, fy in frac_xy:
-            w_pos0.append((Fxp(1, False, 17, 16) - fx) * (Fxp(1, False, 17, 16) - fy))  # 0c16u
+            w_pos0.append((Fxp(1, False, 1, 0) - fx) * (Fxp(1, False, 1, 0) - fy))  # 0c16u
             w_pos1.append((Fxp(1, False, 1, 0) - fx) * fy)  # 0c16u
             w_pos2.append(fx * (Fxp(1, False, 1, 0) - fy))  # 0c16u
             w_pos3.append(fx * fy)  # 0c16u
@@ -194,16 +225,16 @@ class Tracker:
         for i in range(len(events)):
             vals.extend([w_pos0[i], w_pos1[i], w_pos2[i], w_pos3[i]])
         for idx, val in zip(inds, vals):
-            image[idx.val] = image[idx.val] + val
+            image[int(idx)] = image[int(idx)] + val
 
         # 7. Scatter-add dla pochodnych
         for i, idx in enumerate(inds):
-            image_deriv[idx.val][0] = image_deriv[idx.val][0] + d_wrt_vx[i]
-            image_deriv[idx.val][1] = image_deriv[idx.val][1] + d_wrt_vy[i]
+            image_deriv[int(idx)][0] = image_deriv[int(idx)][0] + d_wrt_vx[i]
+            image_deriv[int(idx)][1] = image_deriv[int(idx)][1] + d_wrt_vy[i]
 
         # 8. Konwersja na 2D listę dla wygody
-        image_2d = [image[r * self.width:(r + 1) * self.width] for r in range(self.height)]
-        image_deriv_2d = [image_deriv[r * self.width:(r + 1) * self.width] for r in range(self.height)]
+        image_2d = [image[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
+        image_deriv_2d = [image_deriv[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
 
         return image_2d, image_deriv_2d
 
@@ -279,22 +310,22 @@ class Tracker:
 
         print("First 5 events floor/frac debug:")
         for i, e in enumerate(events[:5]):
-            x = Fxp(e[1].val, signed=False, n_word=11, n_frac=0, rounding='floor')
-            y = Fxp(e[2].val, signed=False, n_word=10, n_frac=0, rounding='floor')
+            x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
+            y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
-            frac_x = Fxp((e[1] - x).val, signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y).val, signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
             frac_xy.append([frac_x, frac_y])
             print(
-                f"  Event {i}: x={float(e[1].val):.3f}, y={float(e[2].val):.3f}, floor_x={int(x.val)}, floor_y={int(y.val)}, frac_x={float(frac_x.val):.3f}, frac_y={float(frac_y.val):.3f}")
+                f"  Event {i}: x={e[1]}, y={e[2]}, floor_x={x.val}, floor_y={y}, frac_x={frac_x.val}, frac_y={frac_y}")
 
         # Uzupełnij floor_xy i frac_xy dla pozostałych eventów
         for e in events[5:]:
-            x = Fxp(e[1].val, signed=False, n_word=11, n_frac=0, rounding='floor')
-            y = Fxp(e[2].val, signed=False, n_word=10, n_frac=0, rounding='floor')
+            x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
+            y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
-            frac_x = Fxp((e[1] - x).val, signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y).val, signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
             frac_xy.append([frac_x, frac_y])
 
         inds = []
@@ -302,6 +333,7 @@ class Tracker:
         for i in range(min(5, len(floor_xy))):
             x0 = floor_xy[i][0]
             y0 = floor_xy[i][1]
+            print(x0, y0)
             candidates = [
                 x0 + y0 * self.width,
                 x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,
@@ -309,9 +341,9 @@ class Tracker:
                 (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width
             ]
             for c in candidates:
-                idx = int(c.val)
-                x0_int = int(x0.val)
-                y0_int = int(y0.val)
+                idx = int(c)
+                x0_int = int(x0)
+                y0_int = int(y0)
                 in_bounds = (
                             0 <= x0_int < self.width and 0 <= y0_int < self.height and 0 <= idx < self.width * self.height)
                 print(f"  Event {i}: candidate idx={idx}, x0={x0_int}, y0={y0_int}, in_bounds={in_bounds}")
@@ -346,7 +378,11 @@ class Tracker:
 
         print("First 5 weights debug:")
         for i, (fx, fy) in enumerate(frac_xy[:5]):
-            w0 = (Fxp(1, False, 1, 0) - fx) * (Fxp(1, False, 1, 0) - fy)
+            print(f"THATS FX AND FY {fx}, {fy}")
+            w01 = Fxp(1, False, 1, 0) - fx
+            w02 = Fxp(1, False, 1, 0) - fy
+            print(w01, w02, Fxp(1, False, 1, 0))
+            w0 = w01 * w02
             w1 = (Fxp(1, False, 1, 0) - fx) * fy
             w2 = fx * (Fxp(1, False, 1, 0) - fy)
             w3 = fx * fy
@@ -363,7 +399,7 @@ class Tracker:
             dy_pos2.append(-fx)
             dy_pos3.append(fx)
             print(
-                f"  Event {i}: w0={float(w0.val):.3f}, w1={float(w1.val):.3f}, w2={float(w2.val):.3f}, w3={float(w3.val):.3f}")
+                f"  Event {i}: w0={w0}, w1={w1}, w2={w2}, w3={w3}")
 
         # Uzupełnij dla pozostałych eventów
         for fx, fy in frac_xy[5:]:
@@ -403,17 +439,24 @@ class Tracker:
 
         # Debug: wypisz pierwsze 10 indeksów i wartości
         for i in range(min(10, len(inds))):
-            print(f"  inds[{i}]={int(inds[i].val)}, vals[{i}]={float(vals[i].val):.3f}")
+            print(f"  inds[{i}]={inds[i]}, vals[{i}]={vals[i]}")
 
         for idx, val in zip(inds, vals):
-            image[int(idx.val)] = image[int(idx.val)] + val
+            image[int(idx)] = image[int(idx)] + val
 
         for i, idx in enumerate(inds):
-            image_deriv[int(idx.val)][0] = image_deriv[int(idx.val)][0] + d_wrt_vx[i]
-            image_deriv[int(idx.val)][1] = image_deriv[int(idx.val)][1] + d_wrt_vy[i]
+            image_deriv[int(idx)][0] = image_deriv[int(idx)][0] + d_wrt_vx[i]
+            image_deriv[int(idx)][1] = image_deriv[int(idx)][1] + d_wrt_vy[i]
 
-        image_2d = [image[r * self.width:(r + 1) * self.width] for r in range(self.height)]
-        image_deriv_2d = [image_deriv[r * self.width:(r + 1) * self.width] for r in range(self.height)]
+        image_2d = [image[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
+        # Wyświetlenie tylko niezerowych pikseli image_2d
+        for r, row in enumerate(image_2d):
+            for c, px in enumerate(row):
+
+                if px != 0:
+                    print(f"Pixel at ({r}, {c}) = {px}")
+
+        image_deriv_2d = [image_deriv[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
 
         print(f"Image 2D shape: {len(image_2d)} rows, {len(image_2d[0]) if image_2d else 0} cols")
         print("==== END DEBUG ====")

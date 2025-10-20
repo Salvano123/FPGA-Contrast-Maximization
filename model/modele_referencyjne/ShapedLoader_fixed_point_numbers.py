@@ -7,7 +7,7 @@ class ShapeLoader:
         self.pathEvents = pathEvents
         self.startTime = startTime
         self.device = device
-        self.sensor_shape = (180, 240)  # wysokość, szerokość
+        self.sensor_shape = (Fxp(180, False, 11, 0), Fxp(240, False, 10, 0))  # wysokość, szerokość
 
     def load_events(self):
         t_start = time.time()
