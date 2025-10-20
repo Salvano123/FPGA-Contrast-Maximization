@@ -1,10 +1,9 @@
 from torchvision.transforms.functional import gaussian_blur
-from ShapeLoader_ref import ShapeLoader
+from ShapedLoader_fixed_point_numbers import ShapeLoader
 import numpy as np
 import cv2
 import torch
 from fxpmath import Fxp
-
 
 
 # usuwanie dystorsji, wariancja, 1 czas ref, gradient ascent, bilinear voting
@@ -48,40 +47,44 @@ class Tracker:
 
             flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
 
-            costOriginal, _ = self.calculate_cost(
-                eventsROI, torch.zeros(self.numberParameters, dtype=torch.float64, device=self.device)
-            )
-            costWarped, _ = self.calculate_cost(eventsROI, flow)
+            # Obliczamy koszt dla oryginalnych zdarzeń
+            flow_zero = [Fxp(0, signed=True, n_word=32, n_frac=16) for _ in range(self.numberParameters)]
+            costOriginal, gradOriginal = self.calculate_cost(eventsROI, flow_zero)
 
-            print(f"Cost Original: {costOriginal.item()}, Cost Warped: {costWarped.item()}")
+            # Obliczamy koszt dla zdarzeń po przekształceniu flow
+            costWarped, gradWarped = self.calculate_cost(eventsROI, flow)
 
+            # Wyświetlamy wartości wariancji (Fxp -> float dla debug)
+            print(f"Cost Original: {float(costOriginal.val)}, Cost Warped: {float(costWarped.val)}")
+
+            # Obliczamy IWE dla wyświetlenia
             iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
             warped_events, _ = self.warp_events(events, flow, reference=0.5)
             iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
-            # Update the ROI based on the flow
-            x += flow[0].item()
-            y += flow[1].item()
+            # Update ROI na podstawie flow (Fxp -> float)
+            x += float(flow[0].val)
+            y += float(flow[1].val)
             oldROI = self.ROI
             self.ROI = (x, y, w, h)
 
-            # Display the IWE images
+            # Wyświetlamy obrazy
             self.display_iwe_roi(iweOriginal, self.ROI, oldROI)
             self.display_iwe(iweWarpedMiddle)
 
-            # Wait for a key press to continue
+            # Czekamy na naciśnięcie klawisza
             key = cv2.waitKey(0)
-            if key == 27:  # ESC key
+            if key == 27:  # ESC
                 break
 
     def warp_events(self, events, flow, reference):
-        ts = [e[0] for e in events]  # 8c16u
+        ts = [e[0] for e in events]  # 32c0u
 
-        maxTs = ts[-1]
-        minTs = ts[0]
-        tSpan = maxTs - minTs  # 8c16u
+        maxTs = ts[-1]  # 32c0u
+        minTs = ts[0]  # 32c0u
+        tSpan = maxTs - minTs  # 32c0u
         tsRef = minTs + tSpan * reference  # 9c17u
-        dt = [(t - tsRef) / tSpan for t in ts]  # z24c25u
+        dt = [(t - tsRef) / tSpan for t in ts]  # z15c0u (max 20000 około, jeśli wyrzucimy tSpan)
 
         warpedEvents = []
 
@@ -98,7 +101,8 @@ class Tracker:
 
         return warpedEvents, dt
 
-    def calculate_iwe_and_iwe_deriv(self, events, dt=0):
+    def calculate_iwe_and_iwe_deriv(self, events, dt=None):
+
         image = [Fxp(0, False, 32, 16) for _ in range(int(self.height * self.width))]
         image_deriv = [[Fxp(0, False, 32, 16), Fxp(0, False, 32, 16)] for _ in range(int(self.height * self.width))]
 
@@ -107,8 +111,8 @@ class Tracker:
 
         # Obliczamy floor i frac dla każdego zdarzenia
         for e in events:
-            x = Fxp(e[1].floor().val, signed=False, n_word=8, n_frac=0)
-            y = Fxp(e[2].floor().val, signed=False, n_word=8, n_frac=0)
+            x = Fxp(e[1].floor().val, signed=False, n_word=11, n_frac=0)
+            y = Fxp(e[2].floor().val, signed=False, n_word=10, n_frac=0)
             floor_xy.append([x, y])
 
             frac_x = Fxp((e[1] - e[1].floor()).val, signed=False, n_word=8, n_frac=8)
@@ -122,10 +126,10 @@ class Tracker:
 
             # cztery sąsiednie indeksy
             candidates = [
-                x0 + y0 * self.width,  # 16c0u
-                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,  # 16c0u
-                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,  # 16c0u
-                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width  # 16c0u
+                x0 + y0 * self.width,  # 22c0u
+                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,  # 22c0u
+                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,  # 22c0u
+                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width  # 22c0u
             ]
 
             # maskowanie: tylko te, które mieszczą się w granicach
@@ -168,63 +172,87 @@ class Tracker:
             dy_pos2.append(-fx)  # z0c8u
             dy_pos3.append(fx)  # z0c8u
 
-        d_wrt_vx = torch.cat([
-            dx_pos0 * dt,
-            dx_pos1 * dt,
-            dx_pos2 * dt,
-            dx_pos3 * dt
-        ], dim=-1)
+        d_wrt_vx = []
+        d_wrt_vy = []
 
-        d_wrt_vy = torch.cat([
-            dy_pos0 * dt,
-            dy_pos1 * dt,
-            dy_pos2 * dt,
-            dy_pos3 * dt
-        ], dim=-1)
-        vals = torch.cat([w_pos0, w_pos1, w_pos2, w_pos3], dim=-1)
-        vals = vals * inds_mask
-        image.scatter_add_(0, inds, vals)
+        for i in range(len(frac_xy)):
+            if not dt:
+                dt[i] = 0
+            d_wrt_vx.extend([
+                dx_pos0[i] * dt[i],
+                dx_pos1[i] * dt[i],
+                dx_pos2[i] * dt[i],
+                dx_pos3[i] * dt[i]
+            ])
 
-        image = image.reshape((self.height, self.width))
+            d_wrt_vy.extend([
+                dy_pos0[i] * dt[i],
+                dy_pos1[i] * dt[i],
+                dy_pos2[i] * dt[i],
+                dy_pos3[i] * dt[i]
+            ])
+        vals = []
+        for i in range(len(events)):
+            vals.extend([w_pos0[i], w_pos1[i], w_pos2[i], w_pos3[i]])
+        for idx, val in zip(inds, vals):
+            image[idx.val] = image[idx.val] + val
 
-        image = image[None, ...]
-        if self.blurSigma > 0:
-            image = gaussian_blur(image, kernel_size=3, sigma=self.blurSigma)
+        # 7. Scatter-add dla pochodnych
+        for i, idx in enumerate(inds):
+            image_deriv[idx.val][0] = image_deriv[idx.val][0] + d_wrt_vx[i]
+            image_deriv[idx.val][1] = image_deriv[idx.val][1] + d_wrt_vy[i]
 
-        vals = torch.stack([d_wrt_vx, d_wrt_vy], dim=-1)  # (N,4,2)
-        vals = vals * inds_mask[..., None]
+        # 8. Konwersja na 2D listę dla wygody
+        image_2d = [image[r * self.width:(r + 1) * self.width] for r in range(self.height)]
+        image_deriv_2d = [image_deriv[r * self.width:(r + 1) * self.width] for r in range(self.height)]
 
-        # scatter_add dla obu kanałów
-        image_deriv.scatter_add_(0, inds.unsqueeze(-1).expand(-1, 2), vals.view(-1, 2))
-
-        image_deriv = image_deriv.reshape((self.height, self.width, 2))
-        image_deriv = image_deriv[None, ...]
-
-        # to psuje działanie skryptu
-        if self.blurSigma > 0:
-            image_deriv = gaussian_blur(image_deriv, kernel_size=3, sigma=self.blurSigma)
-
-        return torch.squeeze(image), torch.squeeze(image_deriv)
+        return image_2d, image_deriv_2d
 
     def variance_loss(self, iwe):
-        flattened = iwe.view(-1)
-        n = flattened.numel()
-        total = torch.sum(flattened)
+        flattened = [pixel for row in iwe for pixel in row]  # lista Fxp
+        n = Fxp(len(flattened), signed=False, n_word=32, n_frac=16)
+        total = Fxp(0, signed=False, n_word=32, n_frac=16)
+        for val in flattened:
+            total = total + val
         mean = total / n
-        squared_diffs = (flattened - mean) ** 2
-        squared_diff_sum = torch.sum(squared_diffs)
-        variance = squared_diff_sum / n
+        squared_diffs_sum = Fxp(0, signed=False, n_word=32, n_frac=16)
+        for val in flattened:
+            diff = val - mean
+            squared_diffs_sum = squared_diffs_sum + diff * diff
+        variance = squared_diffs_sum / n
         return variance
 
     def variance_deriv(self, iwe, iwe_deriv):
-        I = iwe.view(-1)
-        dI = iwe_deriv.view(-1, 2)
-        N = I.numel()
-        I_mean = torch.mean(I)
-        dI_mean = torch.mean(dI, dim=0)
-        diff = (I - I_mean).unsqueeze(1)
-        grad = (2.0 / N) * torch.sum(diff * (dI - dI_mean), dim=0)
-        return grad
+        I = [pixel for row in iwe for pixel in row]  # lista Fxp
+        dI = [grad for row in iwe_deriv for grad in row]  # lista [Fxp_vx, Fxp_vy]
+
+        N = Fxp(len(I), signed=False, n_word=32, n_frac=16)
+
+        total_I = Fxp(0, signed=False, n_word=32, n_frac=16)
+        total_dI_vx = Fxp(0, signed=False, n_word=32, n_frac=16)
+        total_dI_vy = Fxp(0, signed=False, n_word=32, n_frac=16)
+        for i, val in enumerate(I):
+            total_I = total_I + val
+            total_dI_vx = total_dI_vx + dI[i][0]
+            total_dI_vy = total_dI_vy + dI[i][1]
+
+        I_mean = total_I / N
+        dI_mean_vx = total_dI_vx / N
+        dI_mean_vy = total_dI_vy / N
+
+        grad_vx = Fxp(0, signed=True, n_word=32, n_frac=16)
+        grad_vy = Fxp(0, signed=True, n_word=32, n_frac=16)
+        two = Fxp(2, signed=True, n_word=32, n_frac=16)
+
+        for i, val in enumerate(I):
+            diff = val - I_mean
+            grad_vx = grad_vx + diff * (dI[i][0] - dI_mean_vx)
+            grad_vy = grad_vy + diff * (dI[i][1] - dI_mean_vy)
+
+        grad_vx = grad_vx * (two / N)
+        grad_vy = grad_vy * (two / N)
+
+        return [grad_vx, grad_vy]
 
     def calculate_cost(self, events, flow):
         iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
@@ -259,15 +287,15 @@ class Tracker:
         return flow.detach()
 
     def display_iwe(self, image):
-        # Display the image
-        image_np = image.cpu().detach().numpy()
+        # image: 2D lista Fxp
+        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
         image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         cv2.imshow("IWE Warped", image_np)
         cv2.waitKey(1)
 
     def display_iwe_roi(self, image, roi, oldROI):
-        # Display the image with a red bounding box around the ROI
-        image_np = image.cpu().detach().numpy()
+        # image: 2D lista Fxp
+        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
         image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         x, y, w, h = roi
         old_x, old_y, old_w, old_h = oldROI

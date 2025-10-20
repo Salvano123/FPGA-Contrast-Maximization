@@ -8,7 +8,7 @@ class ShapeLoader:
         self.device = device
 
     def load_events(self):
-        self.sensor_shape = (Fxp(180, False, 8, 0), Fxp(240, False, 8, 0))  # (8c0u, 8c0u)
+        self.sensor_shape = (Fxp(180, False, 10, 0), Fxp(240, False, 11, 0))  # (10c0u, 11c0u)
         events = []
 
         with open(self.pathEvents, 'r') as file:
@@ -18,9 +18,10 @@ class ShapeLoader:
                 parts = line.strip().split()
                 if len(parts) != 4:
                     continue
-                t = Fxp(float(parts[0]), signed=False, n_word=24, n_frac=16)  # (8c16u)
-                x = Fxp(float(parts[1]), signed=False, n_word=16, n_frac=8)   # (8c8u)
-                y = Fxp(float(parts[2]), signed=False, n_word=16, n_frac=8)   # (8c8u)
+                t_us = float(parts[0]) * 1e6  # czas w mikrosekundach
+                t = Fxp(t_us, signed=False, n_word=32, n_frac=0)  # (32c0u)
+                x = Fxp(float(parts[1]), signed=False, n_word=11, n_frac=8)   # (11c0u)
+                y = Fxp(float(parts[2]), signed=False, n_word=10, n_frac=8)   # (10c8u)
                 p = Fxp(float(parts[3]), signed=False, n_word=1, n_frac=0)   # (1c0u)
                 if self.startTime is None or t >= self.startTime:
                     events.append([t, x, y, p])
