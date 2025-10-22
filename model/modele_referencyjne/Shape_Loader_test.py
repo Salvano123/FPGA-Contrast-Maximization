@@ -1,111 +1,57 @@
-from ShapedLoader_fixed_point_numbers import ShapeLoader
-from fxpmath import Fxp
-import numpy as np
-import cv2
 import torch
-from Tracker_fixed_point_numbers import Tracker
+from fxpmath import Fxp
+from Tracker_fixed_point_numbers import Tracker  # upewnij się, że Tracker_fixed_point_numbers.py jest w tym samym folderze
 
-def display_iwe(image):
-    """
-    Wyświetla obraz IWE zapisany jako 2D lista obiektów Fxp,
-    bez konwersji float, z integerową normalizacją.
-    """
+if __name__ == "__main__":
+    cuda_available = torch.cuda.is_available()
+    device = "cuda" if cuda_available else "cpu"
+    print(f"Uruchamianie na urządzeniu: {device}")
 
-    def get_raw(px):
-        """Obsługa różnic między wersjami fxpmath (.raw vs .raw())."""
-        raw_attr = getattr(px, "raw", None)
-        if callable(raw_attr):
-            return raw_attr()
-        else:
-            return raw_attr
+    # Parametry inicjalne (identyczne jak w process_events)
+    batch_size = 5000
+    pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
+    pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    initialROI = (115, 29, 40, 40)
+    startTime = 0
 
-    # Pobierz dane jako inty
-    img_raw = np.array([[get_raw(px) for px in row] for row in image], dtype=np.int64)
+    # Inicjalizacja trackera
+    tracker = Tracker(pathEvents, pathCalib, device, batch_size, initialROI, startTime)
 
-    # Debug zakresu
-    min_val = np.min(img_raw)
-    max_val = np.max(img_raw)
-    print(f"[display_iwe] Raw range: min={min_val}, max={max_val}")
+    # Inicjalny flow (vx, vy)
+    flow = [Fxp(0, True, 24, 16) for _ in range(tracker.numberParameters)]
 
-    # Jeśli wszystkie wartości są takie same — obraz będzie czarny
-    if max_val == min_val:
-        img_uint8 = np.zeros_like(img_raw, dtype=np.uint8)
-    else:
-        # Skalowanie do zakresu 0–255 bez floatów
-        img_uint8 = ((img_raw - min_val) * 255) // (max_val - min_val)
-        img_uint8 = np.clip(img_uint8, 0, 255).astype(np.uint8)
+    # Pętla jak w process_events
+    while tracker.current_index < tracker.shape_loader.num_events:
+        # 1️⃣ Pobierz batch zdarzeń
+        events = tracker.shape_loader.get_events_fxp(
+            tracker.current_index,
+            tracker.current_index + tracker.batch_size
+        )
+        tracker.current_index += tracker.batch_size
 
-    # Wyświetlenie
-    cv2.imshow("IWE Warped", img_uint8)
-    cv2.waitKey(1)
-# ---------------------------
-# Ustawienia
-# ---------------------------
-pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
-initialROI = (115, 29, 40, 40)  # (x, y, w, h)
-startTime = 0
-batch_size = 5000  # mały batch do szybkiego testu
+        # 2️⃣ Filtrowanie zdarzeń w ROI
+        x, y, w, h = tracker.ROI
+        eventsROI = [
+            e for e in events if (x <= e[1] < x + w and y <= e[2] < y + h)
+        ]
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print("Device:", device)
+        print(f"Batch {tracker.current_index//batch_size}:")
+        print(f"  Łączna liczba zdarzeń: {len(events)}")
+        print(f"  Zdarzenia w ROI: {len(eventsROI)}")
 
-# ---------------------------
-# Inicjalizacja trackera
-# ---------------------------
-tracker = Tracker(pathEvents, pathCalib, device, batch_size, initialROI, startTime)
+        if len(eventsROI) == 0:
+            print("Brak zdarzeń w ROI — pomijam batch.")
+            continue
 
-# --- Pobranie pierwszego batcha zdarzeń ---
-events = tracker.shape_loader.get_events_fxp(0, batch_size)
+        # 3️⃣ Zamiast optymalizacji: użyj debugowej kalkulacji kosztu (pełne śledzenie)
+        print("\n=== DEBUG CALCULATE COST ===")
+        loss, grad = tracker.debug_calculate_cost(eventsROI, flow)
 
-# --- Filtrowanie zdarzeń w ROI ---
-x, y, w, h = initialROI
-eventsROI = [e for e in events if (x <= e[1] < x + w and y <= e[2] < y + h)]
-print("Events in ROI:", len(eventsROI))
+        print("\n=== WYNIK BATCHA ===")
+        print(f"Koszt wariancji: {loss}")
+        print(f"Gradient: vx={grad[0]}, vy={grad[1]}")
 
-# Debug: wypisz kilka przykładowych zdarzeń - współrzędne i polaryzację
-for i, ev in enumerate(eventsROI[:10]):
-    print(f"Event {i}: t={float(ev[0].val):.3f}, x={float(ev[1].val):.3f}, y={float(ev[2].val):.3f}, pol={ev[3]}")
+        # 4️⃣ Dla uproszczenia tylko jeden batch testowy
+        break
 
-if len(eventsROI) == 0:
-    print("Brak zdarzeń w ROI – nie można kontynuować testu.")
-    exit()
-
-# --- Obliczenie IWE oryginalnego ---
-iwe_original, _ = tracker.debug_calculate_iwe_and_iwe_deriv(eventsROI)
-
-display_iwe(iwe_original)
-# Zaznaczenie ROI
-# imageBGR = cv2.cvtColor(image_np, cv2.COLOR_GRAY2BGR)
-# cv2.rectangle(imageBGR, (x, y), (x + w, y + h), (0, 0, 255), 2)  # czerwona ramka ROI
-#
-# cv2.imshow("IWE Original with ROI", imageBGR)
-# cv2.waitKey(0)
-
-# --- Warping zdarzeń (przykładowy flow) ---
-flow_test = [Fxp(0, True, 24, 16), Fxp(0, True, 24, 16)]
-warped_events, dt = tracker.warp_events(eventsROI, flow_test, reference=Fxp(0.5, False,2,2))
-
-# --- Obliczenie IWE dla zdarzeń po warpingu ---
-iwe_warped, _ = tracker.debug_calculate_iwe_and_iwe_deriv(warped_events, dt)
-display_iwe(iwe_warped)
-
-# # Debug: sprawdź zakres wartości IWE po warpingu
-# values_warped = [float(px.val) for row in iwe_warped for px in row]
-# print(f"IWE Warped min: {min(values_warped)}, max: {max(values_warped)}")
-#
-# # --- Konwersja na obraz numpy i wyświetlenie ---
-# image_np_warped = np.array([[float(px.val) for px in row] for row in iwe_warped], dtype=np.float32)
-# image_np_warped = cv2.normalize(image_np_warped, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
-
-# Zaznaczenie ROI po warpingu
-# x_new = x + float(flow_test[0].val)
-# y_new = y + float(flow_test[1].val)
-# imageBGR_warped = cv2.cvtColor(image_np_warped, cv2.COLOR_GRAY2BGR)
-# cv2.rectangle(imageBGR_warped, (int(x_new), int(y_new)), (int(x_new + w), int(y_new + h)), (0, 0, 255), 2)
-#
-# cv2.imshow("IWE Warped with ROI", imageBGR_warped)
-# cv2.waitKey(0)
-# cv2.destroyAllWindows()
-
-
+    print("\n=== TEST ZAKOŃCZONY ===")

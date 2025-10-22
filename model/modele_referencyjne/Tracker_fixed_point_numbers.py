@@ -31,6 +31,7 @@ class Tracker:
                 self.current_index + self.batch_size
             )
             self.current_index += self.batch_size
+            print(f"[DEBUG] Batch {len(events)} total events")
 
             # Select events within the ROI
             x, y, w, h = self.ROI
@@ -40,7 +41,7 @@ class Tracker:
                 if (x <= e[1] < x + w and
                     y <= e[2] < y + h)
             ]
-
+            print(f"[DEBUG] Batch : {len(eventsROI)} events in ROI")
             if len(eventsROI) == 0:
                 print("No events in the ROI!")
                 continue
@@ -101,8 +102,8 @@ class Tracker:
         warpedEvents = []
 
         for i, e in enumerate(events[:10]):  # debug tylko pierwszych 10 zdarzeń
-            t = dt[i]  # z24c25u
-            x_new = e[1] - t * flow[0]  # 8c0u - z24c25u * z8c16u
+            t = dt[i]  # z15c0u
+            x_new = e[1] - t * flow[0]
             y_new = e[2] - t * flow[1]
 
             print(f"Event {i}: original x={e[1]}, y={e[2]}, t={t}")
@@ -141,8 +142,11 @@ class Tracker:
         floor_xy = []
         frac_xy = []
 
+        print(f"DEBUG: Liczba zdarzeń: {len(events)}")
+        print("DEBUG: Obliczanie floor i frac dla pierwszych 5 zdarzeń:")
+
         # Obliczamy floor i frac dla każdego zdarzenia
-        for e in events:
+        for i, e in enumerate(events):
             x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
             y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
@@ -151,20 +155,23 @@ class Tracker:
             frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
             frac_xy.append([frac_x, frac_y])
 
+            if i < 5:
+                print(
+                    f"  Event {i}: x={e[1]}, y={e[2]}, floor_x={x}, floor_y={y}, frac_x={frac_x}, frac_y={frac_y}")
+
         inds = []
+        print("DEBUG: Budowanie listy indeksów (inds), sprawdzanie pierwszych 5 zdarzeń i ich granic:")
         for i in range(len(floor_xy)):
             x0 = floor_xy[i][0]
             y0 = floor_xy[i][1]
 
-            # cztery sąsiednie indeksy
             candidates = [
-                x0 + y0 * self.width,  # 22c0u
-                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,  # 22c0u
-                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,  # 22c0u
-                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width  # 22c0u
+                x0 + y0 * self.width,
+                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,
+                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,
+                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width
             ]
 
-            # maskowanie: tylko te, które mieszczą się w granicach
             for c in candidates:
                 in_bounds = (
                         Fxp(0, False, 1, 0) <= x0 < self.width and
@@ -173,249 +180,45 @@ class Tracker:
                 if in_bounds:
                     inds.append(c)
 
-        w_pos0 = []
-        w_pos1 = []
-        w_pos2 = []
-        w_pos3 = []
+            if i < 5:
+                print(
+                    f"  Event {i}: floor_x={x0}, floor_y={y0}, indices candidates={[c for c in candidates]}, in_bounds={in_bounds}")
 
-        dx_pos0 = []
-        dx_pos1 = []
-        dx_pos2 = []
-        dx_pos3 = []
+        print(f"DEBUG: Całkowita liczba indeksów: {len(inds)} (powinna być ~4 * liczba zdarzeń)")
 
-        dy_pos0 = []
-        dy_pos1 = []
-        dy_pos2 = []
-        dy_pos3 = []
-
-        for fx, fy in frac_xy:
-            w_pos0.append((Fxp(1, False, 1, 0) - fx) * (Fxp(1, False, 1, 0) - fy))  # 0c16u
-            w_pos1.append((Fxp(1, False, 1, 0) - fx) * fy)  # 0c16u
-            w_pos2.append(fx * (Fxp(1, False, 1, 0) - fy))  # 0c16u
-            w_pos3.append(fx * fy)  # 0c16u
-
-            dx_pos0.append(-(Fxp(1, False, 1, 0) - fy))  # z0c8u
-            dx_pos1.append(-fy)  # z0c8u
-            dx_pos2.append(Fxp(1, False, 1, 0) - fy)  # z0c8u
-            dx_pos3.append(fy)  # z0c8u
-
-            dy_pos0.append(-(Fxp(1, False, 1, 0) - fx))  # z0c8u
-            dy_pos1.append(Fxp(1, False, 1, 0) - fx)  # z0c8u
-            dy_pos2.append(-fx)  # z0c8u
-            dy_pos3.append(fx)  # z0c8u
-
-        d_wrt_vx = []
-        d_wrt_vy = []
-
-        for i in range(len(frac_xy)):
-            d_wrt_vx.extend([
-                dx_pos0[i] * dt[i],
-                dx_pos1[i] * dt[i],
-                dx_pos2[i] * dt[i],
-                dx_pos3[i] * dt[i]
-            ])
-
-            d_wrt_vy.extend([
-                dy_pos0[i] * dt[i],
-                dy_pos1[i] * dt[i],
-                dy_pos2[i] * dt[i],
-                dy_pos3[i] * dt[i]
-            ])
-        vals = []
-        for i in range(len(events)):
-            vals.extend([w_pos0[i], w_pos1[i], w_pos2[i], w_pos3[i]])
-        for idx, val in zip(inds, vals):
-            image[int(idx)] = image[int(idx)] + val
-
-        # 7. Scatter-add dla pochodnych
-        for i, idx in enumerate(inds):
-            image_deriv[int(idx)][0] = image_deriv[int(idx)][0] + d_wrt_vx[i]
-            image_deriv[int(idx)][1] = image_deriv[int(idx)][1] + d_wrt_vy[i]
-
-        # 8. Konwersja na 2D listę dla wygody
-        image_2d = [image[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
-        image_deriv_2d = [image_deriv[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
-
-        return image_2d, image_deriv_2d
-
-    def variance_loss(self, iwe):
-        flattened = [pixel for row in iwe for pixel in row]  # lista Fxp
-        n = Fxp(len(flattened), signed=False, n_word=32, n_frac=16)
-        total = Fxp(0, signed=False, n_word=32, n_frac=16)
-        for val in flattened:
-            total = total + val
-        mean = total / n
-        squared_diffs_sum = Fxp(0, signed=False, n_word=32, n_frac=16)
-        for val in flattened:
-            diff = val - mean
-            squared_diffs_sum = squared_diffs_sum + diff * diff
-        variance = squared_diffs_sum / n
-        return variance
-
-    def variance_deriv(self, iwe, iwe_deriv):
-        I = [pixel for row in iwe for pixel in row]  # lista Fxp
-        dI = [grad for row in iwe_deriv for grad in row]  # lista [Fxp_vx, Fxp_vy]
-
-        N = Fxp(len(I), signed=False, n_word=32, n_frac=16)
-
-        total_I = Fxp(0, signed=False, n_word=32, n_frac=16)
-        total_dI_vx = Fxp(0, signed=False, n_word=32, n_frac=16)
-        total_dI_vy = Fxp(0, signed=False, n_word=32, n_frac=16)
-        for i, val in enumerate(I):
-            total_I = total_I + val
-            total_dI_vx = total_dI_vx + dI[i][0]
-            total_dI_vy = total_dI_vy + dI[i][1]
-
-        I_mean = total_I / N
-        dI_mean_vx = total_dI_vx / N
-        dI_mean_vy = total_dI_vy / N
-
-        grad_vx = Fxp(0, signed=True, n_word=32, n_frac=16)
-        grad_vy = Fxp(0, signed=True, n_word=32, n_frac=16)
-        two = Fxp(2, signed=True, n_word=32, n_frac=16)
-
-        for i, val in enumerate(I):
-            diff = val - I_mean
-            grad_vx = grad_vx + diff * (dI[i][0] - dI_mean_vx)
-            grad_vy = grad_vy + diff * (dI[i][1] - dI_mean_vy)
-
-        grad_vx = grad_vx * (two / N)
-        grad_vy = grad_vy * (two / N)
-
-        return [grad_vx, grad_vy]
-
-    def calculate_cost(self, events, flow):
-        iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
-        eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
-        iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
-        lossWarpedMiddle = self.variance_loss(iweMiddle)
-        gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
-        return lossWarpedMiddle, gradDerivMiddle
-
-    from fxpmath import Fxp
-
-    def debug_calculate_iwe_and_iwe_deriv(self, events, dt=None):
-        print("==== DEBUG: calculate_iwe_and_iwe_deriv ====")
-        if dt is None:
-            dt = [Fxp(0, signed=True, n_word=32, n_frac=16) for _ in range(len(events))]
-        print(f"Events count: {len(events)}")
-        print(f"dt count: {len(dt)}")
-        print(f"Image size expected: {self.height * self.width}")
-
-        image = [Fxp(0, False, 32, 16) for _ in range(int(self.height * self.width))]
-        image_deriv = [[Fxp(0, False, 32, 16), Fxp(0, False, 32, 16)] for _ in range(int(self.height * self.width))]
-
-        floor_xy = []
-        frac_xy = []
-
-        print("First 5 events floor/frac debug:")
-        for i, e in enumerate(events[:5]):
-            x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
-            y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
-            floor_xy.append([x, y])
-            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_xy.append([frac_x, frac_y])
-            print(
-                f"  Event {i}: x={e[1]}, y={e[2]}, floor_x={x.val}, floor_y={y}, frac_x={frac_x.val}, frac_y={frac_y}")
-
-        # Uzupełnij floor_xy i frac_xy dla pozostałych eventów
-        for e in events[5:]:
-            x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
-            y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
-            floor_xy.append([x, y])
-            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_xy.append([frac_x, frac_y])
-
-        inds = []
-        print("First 5 candidate indices debug:")
-        for i in range(min(5, len(floor_xy))):
-            x0 = floor_xy[i][0]
-            y0 = floor_xy[i][1]
-            print(x0, y0)
-            candidates = [
-                x0 + y0 * self.width,
-                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width
-            ]
-            for c in candidates:
-                idx = int(c)
-                x0_int = int(x0)
-                y0_int = int(y0)
-                in_bounds = (
-                            0 <= x0_int < self.width and 0 <= y0_int < self.height and 0 <= idx < self.width * self.height)
-                print(f"  Event {i}: candidate idx={idx}, x0={x0_int}, y0={y0_int}, in_bounds={in_bounds}")
-                if in_bounds:
-                    inds.append(c)
-
-        # Uzupełnij inds dla pozostałych eventów
-        for i in range(5, len(floor_xy)):
-            x0 = floor_xy[i][0]
-            y0 = floor_xy[i][1]
-            candidates = [
-                x0 + y0 * self.width,
-                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width
-            ]
-            for c in candidates:
-                idx = int(c.val)
-                x0_int = int(x0.val)
-                y0_int = int(y0.val)
-                in_bounds = (
-                            0 <= x0_int < self.width and 0 <= y0_int < self.height and 0 <= idx < self.width * self.height)
-                if in_bounds:
-                    inds.append(c)
-
-        print(f"Total indices: {len(inds)} (should be 4 * liczba eventów)")
-
-        # Wagi i pochodne
+        # Debug wag i pochodnych
+        print("DEBUG: Pierwsze 5 wag i pochodnych:")
         w_pos0, w_pos1, w_pos2, w_pos3 = [], [], [], []
         dx_pos0, dx_pos1, dx_pos2, dx_pos3 = [], [], [], []
         dy_pos0, dy_pos1, dy_pos2, dy_pos3 = [], [], [], []
 
-        print("First 5 weights debug:")
-        for i, (fx, fy) in enumerate(frac_xy[:5]):
-            print(f"THATS FX AND FY {fx}, {fy}")
-            w01 = Fxp(1, False, 1, 0) - fx
-            w02 = Fxp(1, False, 1, 0) - fy
-            print(w01, w02, Fxp(1, False, 1, 0))
-            w0 = w01 * w02
+        for i, (fx, fy) in enumerate(frac_xy):
+            w0 = (Fxp(1, False, 1, 0) - fx) * (Fxp(1, False, 1, 0) - fy)
             w1 = (Fxp(1, False, 1, 0) - fx) * fy
             w2 = fx * (Fxp(1, False, 1, 0) - fy)
             w3 = fx * fy
+
             w_pos0.append(w0)
             w_pos1.append(w1)
             w_pos2.append(w2)
             w_pos3.append(w3)
-            dx_pos0.append(-(Fxp(1, False, 1, 0) - fy))
-            dx_pos1.append(-fy)
-            dx_pos2.append(Fxp(1, False, 1, 0) - fy)
-            dx_pos3.append(fy)
-            dy_pos0.append(-(Fxp(1, False, 1, 0) - fx))
-            dy_pos1.append(Fxp(1, False, 1, 0) - fx)
-            dy_pos2.append(-fx)
-            dy_pos3.append(fx)
-            print(
-                f"  Event {i}: w0={w0}, w1={w1}, w2={w2}, w3={w3}")
 
-        # Uzupełnij dla pozostałych eventów
-        for fx, fy in frac_xy[5:]:
-            w_pos0.append((Fxp(1, False, 1, 0) - fx) * (Fxp(1, False, 1, 0) - fy))
-            w_pos1.append((Fxp(1, False, 1, 0) - fx) * fy)
-            w_pos2.append(fx * (Fxp(1, False, 1, 0) - fy))
-            w_pos3.append(fx * fy)
             dx_pos0.append(-(Fxp(1, False, 1, 0) - fy))
             dx_pos1.append(-fy)
             dx_pos2.append(Fxp(1, False, 1, 0) - fy)
             dx_pos3.append(fy)
+
             dy_pos0.append(-(Fxp(1, False, 1, 0) - fx))
             dy_pos1.append(Fxp(1, False, 1, 0) - fx)
             dy_pos2.append(-fx)
             dy_pos3.append(fx)
 
+            if i < 5:
+                print(f"  Event {i} wagi: w0={w0}, w1={w1}, w2={w2}, w3={w3}")
+                print(f"  Event {i} dx: {dx_pos0[-1]}, {dx_pos1[-1]}, {dx_pos2[-1]}, {dx_pos3[-1]}")
+                print(f"  Event {i} dy: {dy_pos0[-1]}, {dy_pos1[-1]}, {dy_pos2[-1]}, {dy_pos3[-1]}")
+
+        # Rozwijanie pochodnych
         d_wrt_vx, d_wrt_vy = [], []
         for i in range(len(frac_xy)):
             d_wrt_vx.extend([
@@ -424,6 +227,7 @@ class Tracker:
                 dx_pos2[i] * dt[i],
                 dx_pos3[i] * dt[i]
             ])
+
             d_wrt_vy.extend([
                 dy_pos0[i] * dt[i],
                 dy_pos1[i] * dt[i],
@@ -435,41 +239,110 @@ class Tracker:
         for i in range(len(events)):
             vals.extend([w_pos0[i], w_pos1[i], w_pos2[i], w_pos3[i]])
 
-        print(f"Length inds: {len(inds)}, length vals: {len(vals)}, length d_wrt_vx: {len(d_wrt_vx)}")
+        # Debug: długości list
+        print(f"DEBUG: Length inds={len(inds)}, vals={len(vals)}, d_wrt_vx={len(d_wrt_vx)}")
 
-        # Debug: wypisz pierwsze 10 indeksów i wartości
-        for i in range(min(10, len(inds))):
-            print(f"  inds[{i}]={inds[i]}, vals[{i}]={vals[i]}")
-
-        for idx, val in zip(inds, vals):
+        # Accumulation into image matrices z debugiem
+        print("DEBUG: Sumowanie wartości do obrazu (image) i jego pochodnych (image_deriv) - pierwsze 10 elementów:")
+        for i, (idx, val) in enumerate(zip(inds[:10], vals[:10])):
+            print(f"  idx={int(idx)}, val={val}")
             image[int(idx)] = image[int(idx)] + val
 
-        for i, idx in enumerate(inds):
+        for i, idx in enumerate(inds[:10]):
+            print(f"  Indeks derivative {i}: {int(idx)}, d_wrt_vx={d_wrt_vx[i]}, d_wrt_vy={d_wrt_vy[i]}")
+            image_deriv[int(idx)][0] = image_deriv[int(idx)][0] + d_wrt_vx[i]
+            image_deriv[int(idx)][1] = image_deriv[int(idx)][1] + d_wrt_vy[i]
+
+        # Pełne uzupełnienie pozostałych, jeśli potrzebne (usuń limit 10 jeśli chcesz debugować wszystkie)
+        for idx, val in zip(inds[10:], vals[10:]):
+            image[int(idx)] = image[int(idx)] + val
+
+        for i, idx in enumerate(inds[10:], start=10):
             image_deriv[int(idx)][0] = image_deriv[int(idx)][0] + d_wrt_vx[i]
             image_deriv[int(idx)][1] = image_deriv[int(idx)][1] + d_wrt_vy[i]
 
         image_2d = [image[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
-        # Wyświetlenie tylko niezerowych pikseli image_2d
-        for r, row in enumerate(image_2d):
-            for c, px in enumerate(row):
-
-                if px != 0:
-                    print(f"Pixel at ({r}, {c}) = {px}")
-
         image_deriv_2d = [image_deriv[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
 
-        print(f"Image 2D shape: {len(image_2d)} rows, {len(image_2d[0]) if image_2d else 0} cols")
-        print("==== END DEBUG ====")
+        print("DEBUG: Konwersja na 2D listę obrazu i pochodnej zakończona.")
         return image_2d, image_deriv_2d
+
+    def variance_loss(self, iwe):
+        flattened = [pixel for row in iwe for pixel in row]  # lista Fxp
+        n = Fxp(len(flattened), signed=False, n_word=24, n_frac=0)
+        total = Fxp(0, signed=False, n_word=24, n_frac=12)
+
+        print(f"DEBUG: liczba elementów (N) = {len(flattened)}")
+
+        # Sumowanie wartości
+        for i, val in enumerate(flattened):
+            total = Fxp(total + val, signed=False, n_word=24, n_frac=12)
+
+        # Obliczenie średniej
+        mean = Fxp(total / n, signed=False, n_word=24, n_frac=12)
+        print(f"DEBUG: średnia (mean) = {mean}")
+
+        # Sumowanie kwadratów różnic
+        squared_diffs_sum = Fxp(0, signed=False, n_word=48, n_frac=32)
+        for i, val in enumerate(flattened):
+            diff = Fxp(val - mean, signed=True, n_word=24, n_frac=16)
+            sq = Fxp(diff * diff, signed=False, n_word=48, n_frac=32)
+            squared_diffs_sum = Fxp(squared_diffs_sum + sq, signed=False, n_word=48, n_frac=32)
+
+        # Obliczenie wariancji
+        variance = Fxp(squared_diffs_sum / n, signed=False, n_word=48, n_frac=32)
+        print(f"DEBUG: wariancja = {variance}")
+
+        return variance
+
+    def variance_deriv(self, iwe, iwe_deriv):
+        I = [pixel for row in iwe for pixel in row]  # lista Fxp
+        dI = [grad for row in iwe_deriv for grad in row]  # lista [Fxp_vx, Fxp_vy]
+
+        N = Fxp(len(I), signed=False, n_word=24, n_frac=0)
+
+        total_I = Fxp(0, signed=False, n_word=24, n_frac=12)
+        total_dI_vx = Fxp(0, signed=False, n_word=24, n_frac=12)
+        total_dI_vy = Fxp(0, signed=False, n_word=24, n_frac=12)
+        for i, val in enumerate(I):
+            total_I = Fxp(total_I + val, signed=False, n_word=24, n_frac=12)
+            total_dI_vx = Fxp(total_dI_vx + dI[i][0], signed=False, n_word=24, n_frac=12)
+            total_dI_vy = Fxp(total_dI_vy + dI[i][1], signed=False, n_word=24, n_frac=12)
+
+        I_mean = Fxp(total_I / N, signed=False, n_word=24, n_frac=16)
+        dI_mean_vx = Fxp(total_dI_vx / N, signed=False, n_word=24, n_frac=16)
+        dI_mean_vy = Fxp(total_dI_vy / N, signed=False, n_word=24, n_frac=16)
+
+        grad_vx = Fxp(0, signed=True, n_word=32, n_frac=16)
+        grad_vy = Fxp(0, signed=True, n_word=32, n_frac=16)
+        two = Fxp(2, signed=True, n_word=17, n_frac=16)
+
+        for i, val in enumerate(I):
+            diff = Fxp(val - I_mean, signed=True, n_word=24, n_frac=16)
+            grad_vx = Fxp(grad_vx + Fxp(diff * (Fxp(dI[i][0] - dI_mean_vx, signed=False, n_word=24, n_frac=16)), signed=True, n_word=48, n_frac=32), signed=True, n_word=48, n_frac=32)
+            grad_vy = Fxp(grad_vy + Fxp(diff * (Fxp(dI[i][1] - dI_mean_vy, signed=False, n_word=24, n_frac=16)), signed=True, n_word=48, n_frac=32), signed=True, n_word=48, n_frac=32)
+
+        grad_vx = Fxp(grad_vx * Fxp(two / N, signed=False, n_word=17, n_frac=16), signed=True, n_word=48, n_frac=32)
+        grad_vy = Fxp(grad_vy * Fxp(two / N, signed=False, n_word=17, n_frac=16), signed=True, n_word=48, n_frac=32)
+        f"DEBUG: gradienty = {grad_vx}, {grad_vy}"
+        return [grad_vx, grad_vy]
+
+    def calculate_cost(self, events, flow):
+        iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
+        eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=Fxp(0.5, signed=False, n_word=1, n_frac=1))
+        iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
+        lossWarpedMiddle = self.variance_loss(iweMiddle)
+        gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
+        return lossWarpedMiddle, gradDerivMiddle
 
     def optimize(self, events, flow0, device, maxIterations=200, lr=5):
         flow = [f for f in flow0]
 
         for i in range(maxIterations):
             loss, grad = self.calculate_cost(events, flow)
-            flow = flow - lr * grad
+            flow = [f - g * lr for f, g in zip(flow, grad)]
             if i % 10 == 0 or i == maxIterations - 1:
-                print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
+                print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
         return flow
 
     def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):

@@ -21,20 +21,38 @@ class Tracker:
         self.blurSigma = 0
 
     def process_events(self):
-        # Get the events between the specified indices
+        # Start flow
         flow = torch.zeros(self.numberParameters, dtype=torch.float64, device=self.device)
-        while self.current_index < self.shape_loader.num_rectified_events:
-            events = torch.tensor(
-                self.shape_loader.get_rectified(self.current_index, self.current_index + self.batch_size),
-                dtype=torch.float64, device=self.device)
-            self.current_index += self.batch_size
+        batch_num = 0
 
-            # Select events within the ROI
+        while self.current_index < self.shape_loader.num_rectified_events:
+            batch_num += 1
+            start_idx = self.current_index
+            end_idx = min(self.current_index + self.batch_size, self.shape_loader.num_rectified_events)
+
+            events = torch.tensor(
+                self.shape_loader.get_events(start_idx, end_idx),
+                dtype=torch.float64, device=self.device
+            )
+            self.current_index = end_idx
+
+            # Debug: liczba eventów w batchu
+            print(f"[DEBUG] Batch {batch_num}: {len(events)} total events")
+
+            # Filtr ROI
             x, y, w, h = self.ROI
             mask = (events[:, 1] >= x) & (events[:, 1] < x + w) & (events[:, 2] >= y) & (events[:, 2] < y + h)
             eventsROI = events[mask]
+
+            # Debug: ile eventów w ROI
+            print(f"[DEBUG] Batch {batch_num}: {len(eventsROI)} events in ROI")
+
+            # Pokaż pierwsze 5 eventów w ROI
+            if len(eventsROI) > 0:
+                print(f"[DEBUG] Sample events in ROI: {eventsROI[:5]}")
+
             if len(eventsROI) == 0:
-                print("No events in the ROI!")
+                print(f"[DEBUG] Batch {batch_num}: No events in the ROI!")
                 continue
 
             flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
@@ -44,25 +62,25 @@ class Tracker:
             )
             costWarped, _ = self.calculate_cost(eventsROI, flow)
 
-            print(f"Cost Original: {costOriginal.item()}, Cost Warped: {costWarped.item()}")
+            print(
+                f"[DEBUG] Batch {batch_num}: Cost Original: {costOriginal.item():.6f}, Cost Warped: {costWarped.item():.6f}")
 
             iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
             warped_events, _ = self.warp_events(events, flow, reference=0.5)
             iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
-            # Update the ROI based on the flow
+            # Update ROI
             x += flow[0].item()
             y += flow[1].item()
             oldROI = self.ROI
             self.ROI = (x, y, w, h)
 
-            # Display the IWE images
+            # Display IWE
             self.display_iwe_roi(iweOriginal, self.ROI, oldROI)
             self.display_iwe(iweWarpedMiddle)
 
-            # Wait for a key press to continue
-            key = cv2.waitKey(0)
-            if key == 27:  # ESC key
+            key = cv2.waitKey(1)
+            if key == 27:  # ESC
                 break
 
     def warp_events(self, events, flow, reference):
@@ -159,9 +177,12 @@ class Tracker:
         n = flattened.numel()
         total = torch.sum(flattened)
         mean = total / n
+        print(f"Debug: Srednia = {mean}")
         squared_diffs = (flattened - mean) ** 2
         squared_diff_sum = torch.sum(squared_diffs)
+        print(f"Debug: Squared_diff_sum = {squared_diff_sum}")
         variance = squared_diff_sum / n
+        print(f"Variance = {variance}")
         return variance
 
     def variance_deriv(self, iwe, iwe_deriv):
@@ -181,6 +202,112 @@ class Tracker:
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
+
+    def debug_calculate_iwe_and_iwe_deriv_torch(self, events, dt=None):
+        print("==== DEBUG: calculate_iwe_and_iwe_deriv_torch ====")
+        if dt is None:
+            dt = torch.zeros(len(events), dtype=events.dtype, device=events.device)
+        print(f"Events count: {len(events)}")
+        print(f"dt shape: {dt.shape}")
+        print(f"Image size expected: {self.height * self.width}")
+
+        image = torch.zeros(self.height * self.width, dtype=events.dtype, device=events.device)
+        image_deriv = torch.zeros(self.height * self.width, 2, dtype=events.dtype, device=events.device)
+
+        floor_xy = torch.floor(events[..., 1:3] + 1e-6)
+        frac_xy = events[..., 1:3] - floor_xy
+        floor_xy = floor_xy.long()
+        x = floor_xy[..., 0]
+        y = floor_xy[..., 1]
+
+        print("First 5 floor/frac xy debug:")
+        for i in range(min(5, len(events))):
+            print(
+                f"  Event {i}: x={float(events[i, 1]):.3f}, y={float(events[i, 2]):.3f}, floor_x={x[i].item()}, floor_y={y[i].item()}, frac_x={float(frac_xy[i, 0]):.3f}, frac_y={float(frac_xy[i, 1]):.3f}")
+
+        inds = torch.cat(
+            [x + y * self.width, x + (y + 1) * self.width, (x + 1) + y * self.width, (x + 1) + (y + 1) * self.width],
+            dim=-1)
+        inds_mask = torch.cat([
+            (0 <= x) * (x < self.width) * (0 <= y) * (y < self.height),
+            (0 <= x) * (x < self.width) * (0 <= y + 1) * (y + 1 < self.height),
+            (0 <= x + 1) * (x + 1 < self.width) * (0 <= y) * (y < self.height),
+            (0 <= x + 1) * (x + 1 < self.width) * (0 <= y + 1) * (y + 1 < self.height)], dim=-1)
+        inds = (inds * inds_mask).long()
+
+        print("First 5 candidate indices debug:")
+        for i in range(min(5, len(events))):
+            for j in range(4):
+                idx = inds[i * 4 + j].item()
+                x0_int = x[i].item()
+                y0_int = y[i].item()
+                in_bounds = inds_mask[i * 4 + j].item() > 0
+                print(f"  Event {i} candidate {j}: idx={idx}, x0={x0_int}, y0={y0_int}, in_bounds={in_bounds}")
+
+        w_pos0 = (1 - frac_xy[..., 0]) * (1 - frac_xy[..., 1])
+        w_pos1 = (1 - frac_xy[..., 0]) * frac_xy[..., 1]
+        w_pos2 = frac_xy[..., 0] * (1 - frac_xy[..., 1])
+        w_pos3 = frac_xy[..., 0] * frac_xy[..., 1]
+
+        dx_pos0 = -(1 - frac_xy[..., 1])
+        dx_pos1 = -frac_xy[..., 1]
+        dx_pos2 = 1 - frac_xy[..., 1]
+        dx_pos3 = frac_xy[..., 1]
+
+        dy_pos0 = -(1 - frac_xy[..., 0])
+        dy_pos1 = 1 - frac_xy[..., 0]
+        dy_pos2 = -frac_xy[..., 0]
+        dy_pos3 = frac_xy[..., 0]
+
+        print("First 5 weights debug:")
+        for i in range(min(5, len(events))):
+            print(
+                f"  Event {i}: w0={w_pos0[i].item():.3f}, w1={w_pos1[i].item():.3f}, w2={w_pos2[i].item():.3f}, w3={w_pos3[i].item():.3f}")
+
+        d_wrt_vx = torch.cat([
+            dx_pos0 * dt,
+            dx_pos1 * dt,
+            dx_pos2 * dt,
+            dx_pos3 * dt
+        ], dim=-1)
+
+        d_wrt_vy = torch.cat([
+            dy_pos0 * dt,
+            dy_pos1 * dt,
+            dy_pos2 * dt,
+            dy_pos3 * dt
+        ], dim=-1)
+
+        vals = torch.cat([w_pos0, w_pos1, w_pos2, w_pos3], dim=-1)
+        vals = vals * inds_mask
+
+        print(f"Length inds: {inds.shape[0]}, length vals: {vals.shape[0]}, length d_wrt_vx: {d_wrt_vx.shape[0]}")
+
+        print("First 10 indices and values:")
+        for i in range(min(10, inds.shape[0])):
+            print(f"  inds[{i}]={inds[i].item()}, vals[{i}]={vals[i].item():.3f}")
+
+        image.scatter_add_(0, inds, vals)
+
+        for i in range(len(inds)):
+            idx = inds[i]
+            if idx >= 0:
+                image_deriv[idx, 0] += d_wrt_vx[i]
+                image_deriv[idx, 1] += d_wrt_vy[i]
+
+        image_2d = image.reshape(self.height, self.width)
+        image_deriv_2d = image_deriv.reshape(self.height, self.width, 2)
+
+        print(f"Image 2D shape: {image_2d.shape[0]} rows, {image_2d.shape[1]} cols")
+        # Debug print non-zero pixels in image_2d
+        nonzero_inds = torch.nonzero(image_2d)
+        print("Non-zero pixels in image_2d (y, x) and their values:")
+        for idx in nonzero_inds:
+            y, x = idx.tolist()
+            value = image_2d[y, x].item()
+            print(f"  pixel at (y={y}, x={x}): {value:.3f}")
+        print("==== END DEBUG ====")
+        return image_2d, image_deriv_2d
 
     def optimize(self, events, flow0, device, maxIterations=200, lr=5):
         flow = flow0.clone().to(device).double()
