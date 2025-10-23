@@ -268,30 +268,60 @@ class Tracker:
         return image_2d, image_deriv_2d
 
     def variance_loss(self, iwe):
-        flattened = [pixel for row in iwe for pixel in row]  # lista Fxp
-        n = Fxp(len(flattened), signed=False, n_word=24, n_frac=0)
-        total = Fxp(0, signed=False, n_word=24, n_frac=12)
+        """
+        Oryginalna logika (re-kastowanie w pętli), ale z poprawionymi
+        formatami Q, aby zapobiec 'inaccuracy' i 'overflow'.
+        """
+        print("\n--- DEBUG START: variance_loss (FXP Wersja Ostateczna) ---")
+        flattened = [pixel for row in iwe for pixel in row]  # lista Fxp (n_frac=16)
 
-        print(f"DEBUG: liczba elementów (N) = {len(flattened)}")
+        # --- Krok 1: N ---
+        n_val = len(flattened)
+        n = Fxp(n_val, signed=False, n_word=24, n_frac=0)
+        print(f"[FXP] Krok 1: N = {n} (Oczekiwano: 43200)")
 
-        # Sumowanie wartości
+        # --- Krok 2: Total ---
+        # POPRAWKA 1:
+        # n_word=64 (zapobiega overflow)
+        # n_frac=16 (pasuje do n_frac pikseli 'val', zapobiega 'inaccuracy')
+        total = Fxp(0, signed=False, n_word=64, n_frac=16)
+
         for i, val in enumerate(flattened):
-            total = Fxp(total + val, signed=False, n_word=24, n_frac=12)
+            # Ta linia teraz dodaje (n_frac=16) do (n_frac=16) i zapisuje
+            # jako (n_frac=16). Nie powinno być już błędu 'inaccuracy'.
+            total = Fxp(total + val, signed=False, n_word=64, n_frac=16)
 
-        # Obliczenie średniej
-        mean = Fxp(total / n, signed=False, n_word=24, n_frac=12)
-        print(f"DEBUG: średnia (mean) = {mean}")
+        print(f"[FXP] Krok 2: Total (final) = {total} (Oczekiwano: ~795.0)")
+        print(f"       Status: {total.status}")  # Sprawdź, czy 'inaccuracy' zniknęło
 
-        # Sumowanie kwadratów różnic
-        squared_diffs_sum = Fxp(0, signed=False, n_word=48, n_frac=32)
+        # --- Krok 3: Mean ---
+        # POPRAWKA 2: Obliczamy średnią z precyzyjnego total.
+        # Zapiszmy ją też z precyzją n_frac=16
+        mean = Fxp(total / n, signed=False, n_word=32, n_frac=16)
+        print(f"[FXP] Krok 3: Mean = {mean} (Oczekiwano: ~0.0184)")
+
+        # --- Krok 4: Squared Diffs Sum ---
+        # 'diff' będzie (n_frac=16 - n_frac=16) = n_frac=16
+        # 'sq' będzie (diff * diff) = n_frac = 16 + 16 = 32
+        # POPRAWKA 3: Akumulator musi mieć n_word=64 i n_frac=32
+        squared_diffs_sum = Fxp(0, signed=False, n_word=64, n_frac=32)
+
         for i, val in enumerate(flattened):
-            diff = Fxp(val - mean, signed=True, n_word=24, n_frac=16)
-            sq = Fxp(diff * diff, signed=False, n_word=48, n_frac=32)
-            squared_diffs_sum = Fxp(squared_diffs_sum + sq, signed=False, n_word=48, n_frac=32)
+            diff = Fxp(val - mean, signed=True, n_word=32, n_frac=16)
+            sq = Fxp(diff * diff, signed=False, n_word=64, n_frac=32)
 
-        # Obliczenie wariancji
-        variance = Fxp(squared_diffs_sum / n, signed=False, n_word=48, n_frac=32)
-        print(f"DEBUG: wariancja = {variance}")
+            # Ta linia dodaje (n_frac=32) do (n_frac=32)
+            # Nie powinno być błędu 'inaccuracy'
+            squared_diffs_sum = Fxp(squared_diffs_sum + sq, signed=False, n_word=64, n_frac=32)
+
+        print(f"[FXP] Krok 4: Squared_diff_sum (final) = {squared_diffs_sum} (Oczekiwano: ~4030.3)")
+        print(f"       Status: {squared_diffs_sum.status}")  # Sprawdź, czy 'inaccuracy' zniknęło
+
+        # --- Krok 5: Variance ---
+        # POPRAWKA 4: Dzielimy (n_frac=32) przez (n_frac=0)
+        variance = Fxp(squared_diffs_sum / n, signed=False, n_word=64, n_frac=32)
+        print(f"[FXP] Krok 5: Variance = {variance} (Oczekiwano: ~0.0932)")
+        print("--- DEBUG KONIEC: variance_loss (FXP) ---\n")
 
         return variance
 
@@ -331,6 +361,7 @@ class Tracker:
         iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
         eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=Fxp(0.5, signed=False, n_word=1, n_frac=1))
         iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
+        np.save("iwe_fxp.npy", np.array([[px for px in row] for row in iweMiddle]))
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
