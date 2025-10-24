@@ -56,16 +56,16 @@ class Tracker:
             costWarped, gradWarped = self.calculate_cost(eventsROI, flow)
 
             # Wyświetlamy wartości wariancji (Fxp -> float dla debug)
-            print(f"Cost Original: {float(costOriginal.val)}, Cost Warped: {float(costWarped.val)}")
+            print(f"Cost Original: {costOriginal}, Cost Warped: {costWarped}")
 
             # Obliczamy IWE dla wyświetlenia
             iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
-            warped_events, _ = self.warp_events(events, flow, reference=0.5)
+            warped_events, _ = self.warp_events(events, flow, reference=Fxp(0.5,signed=False, n_word=1, n_frac=1))
             iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
             # Update ROI na podstawie flow (Fxp -> float)
-            x += float(flow[0].val)
-            y += float(flow[1].val)
+            x += float(flow[0])
+            y += float(flow[1])
             oldROI = self.ROI
             self.ROI = (x, y, w, h)
 
@@ -324,29 +324,29 @@ class Tracker:
 
         N = Fxp(len(I), signed=False, n_word=24, n_frac=0)
 
-        total_I = Fxp(0, signed=False, n_word=24, n_frac=12)
-        total_dI_vx = Fxp(0, signed=False, n_word=24, n_frac=12)
-        total_dI_vy = Fxp(0, signed=False, n_word=24, n_frac=12)
+        total_I = Fxp(0, signed=False, n_word=64, n_frac=16)
+        total_dI_vx = Fxp(0, signed=True, n_word=64, n_frac=16)
+        total_dI_vy = Fxp(0, signed=True, n_word=64, n_frac=16)
         for i, val in enumerate(I):
-            total_I = Fxp(total_I + val, signed=False, n_word=24, n_frac=12)
-            total_dI_vx = Fxp(total_dI_vx + dI[i][0], signed=False, n_word=24, n_frac=12)
-            total_dI_vy = Fxp(total_dI_vy + dI[i][1], signed=False, n_word=24, n_frac=12)
+            total_I = Fxp(total_I + val, signed=False, n_word=64, n_frac=16)
+            total_dI_vx = Fxp(total_dI_vx + Fxp(dI[i][0], signed=True, n_word=32, n_frac=16), signed=True, n_word=64, n_frac=16)
+            total_dI_vy = Fxp(total_dI_vy + Fxp(dI[i][1], signed=True, n_word=32, n_frac=16), signed=True, n_word=64, n_frac=16)
 
-        I_mean = Fxp(total_I / N, signed=False, n_word=24, n_frac=16)
-        dI_mean_vx = Fxp(total_dI_vx / N, signed=False, n_word=24, n_frac=16)
-        dI_mean_vy = Fxp(total_dI_vy / N, signed=False, n_word=24, n_frac=16)
+        I_mean = Fxp(total_I / N, signed=False, n_word=32, n_frac=16)
+        dI_mean_vx = Fxp(total_dI_vx / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=32, n_frac=16)
+        dI_mean_vy = Fxp(total_dI_vy / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=32, n_frac=16)
 
-        grad_vx = Fxp(0, signed=True, n_word=32, n_frac=16)
-        grad_vy = Fxp(0, signed=True, n_word=32, n_frac=16)
+        grad_vx = Fxp(0, signed=True, n_word=64, n_frac=16)
+        grad_vy = Fxp(0, signed=True, n_word=64, n_frac=16)
         two = Fxp(2, signed=True, n_word=17, n_frac=16)
 
         for i, val in enumerate(I):
-            diff = Fxp(val - I_mean, signed=True, n_word=24, n_frac=16)
-            grad_vx = Fxp(grad_vx + Fxp(diff * (Fxp(dI[i][0] - dI_mean_vx, signed=False, n_word=24, n_frac=16)), signed=True, n_word=48, n_frac=32), signed=True, n_word=48, n_frac=32)
-            grad_vy = Fxp(grad_vy + Fxp(diff * (Fxp(dI[i][1] - dI_mean_vy, signed=False, n_word=24, n_frac=16)), signed=True, n_word=48, n_frac=32), signed=True, n_word=48, n_frac=32)
+            diff = Fxp(Fxp(val, signed=True, n_word=32, n_frac=16) - Fxp(I_mean, signed=True, n_word=32, n_frac=16), signed=True, n_word=24, n_frac=16)
+            grad_vx = Fxp(grad_vx + Fxp(diff * (Fxp(Fxp(dI[i][0], signed=True, n_word=32, n_frac=16) - dI_mean_vx, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
+            grad_vy = Fxp(grad_vy + Fxp(diff * (Fxp(Fxp(dI[i][1], signed=True, n_word=32, n_frac=16) - dI_mean_vy, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
 
-        grad_vx = Fxp(grad_vx * Fxp(two / N, signed=False, n_word=17, n_frac=16), signed=True, n_word=48, n_frac=32)
-        grad_vy = Fxp(grad_vy * Fxp(two / N, signed=False, n_word=17, n_frac=16), signed=True, n_word=48, n_frac=32)
+        grad_vx = Fxp(grad_vx * Fxp(two / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=17, n_frac=16), signed=True, n_word=64, n_frac=32)
+        grad_vy = Fxp(grad_vy * Fxp(two / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=17, n_frac=16), signed=True, n_word=64, n_frac=32)
         f"DEBUG: gradienty = {grad_vx}, {grad_vy}"
         return [grad_vx, grad_vy]
 
@@ -359,7 +359,7 @@ class Tracker:
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
 
-    def optimize(self, events, flow0, device, maxIterations=200, lr=5):
+    def optimize(self, events, flow0, device, maxIterations=200, lr=2):
         flow = [f for f in flow0]
 
         for i in range(maxIterations):
