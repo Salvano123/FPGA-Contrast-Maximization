@@ -267,12 +267,15 @@ class Tracker:
         print("DEBUG: Konwersja na 2D listę obrazu i pochodnej zakończona.")
         return image_2d, image_deriv_2d
 
+    # W pliku: Tracker_fixed_point_numbers.py
+    # (Upewnij się, że masz tylko 'from fxpmath import Fxp')
+
     def variance_loss(self, iwe):
         """
-        Oryginalna logika (re-kastowanie w pętli), ale z poprawionymi
-        formatami Q, aby zapobiec 'inaccuracy' i 'overflow'.
+        Oryginalna logika (re-kastowanie w pętli) z poprawnymi formatami,
+        z ręcznym ominięciem błędu dzielenia w bibliotece fxpmath (OSTATECZNA POPRAWKA).
         """
-        print("\n--- DEBUG START: variance_loss (FXP Wersja Ostateczna) ---")
+        print("\n--- DEBUG START: variance_loss (FXP Wersja Ostateczna-FIXED 3) ---")
         flattened = [pixel for row in iwe for pixel in row]  # lista Fxp (n_frac=16)
 
         # --- Krok 1: N ---
@@ -281,50 +284,40 @@ class Tracker:
         print(f"[FXP] Krok 1: N = {n} (Oczekiwano: 43200)")
 
         # --- Krok 2: Total ---
-        # POPRAWKA 1:
-        # n_word=64 (zapobiega overflow)
-        # n_frac=16 (pasuje do n_frac pikseli 'val', zapobiega 'inaccuracy')
+        # Ta część działała idealnie
         total = Fxp(0, signed=False, n_word=64, n_frac=16)
-
         for i, val in enumerate(flattened):
-            # Ta linia teraz dodaje (n_frac=16) do (n_frac=16) i zapisuje
-            # jako (n_frac=16). Nie powinno być już błędu 'inaccuracy'.
             total = Fxp(total + val, signed=False, n_word=64, n_frac=16)
-
         print(f"[FXP] Krok 2: Total (final) = {total} (Oczekiwano: ~795.0)")
-        print(f"       Status: {total.status}")  # Sprawdź, czy 'inaccuracy' zniknęło
+        print(f"       Status: {total.status}")
 
         # --- Krok 3: Mean ---
-        # POPRAWKA 2: Obliczamy średnią z precyzyjnego total.
-        # Zapiszmy ją też z precyzją n_frac=16
-        mean = Fxp(total / n, signed=False, n_word=32, n_frac=16)
+        mean = Fxp(total/n, signed=False, n_word=32, n_frac=16)
         print(f"[FXP] Krok 3: Mean = {mean} (Oczekiwano: ~0.0184)")
 
         # --- Krok 4: Squared Diffs Sum ---
-        # 'diff' będzie (n_frac=16 - n_frac=16) = n_frac=16
-        # 'sq' będzie (diff * diff) = n_frac = 16 + 16 = 32
-        # POPRAWKA 3: Akumulator musi mieć n_word=64 i n_frac=32
         squared_diffs_sum = Fxp(0, signed=False, n_word=64, n_frac=32)
-
         for i, val in enumerate(flattened):
-            diff = Fxp(val - mean, signed=True, n_word=32, n_frac=16)
+            diff = Fxp(Fxp(val, signed=True, n_word=32, n_frac=16) - Fxp(mean, signed=True, n_word=32, n_frac=16), signed=True, n_word=32, n_frac=16)
             sq = Fxp(diff * diff, signed=False, n_word=64, n_frac=32)
-
-            # Ta linia dodaje (n_frac=32) do (n_frac=32)
-            # Nie powinno być błędu 'inaccuracy'
             squared_diffs_sum = Fxp(squared_diffs_sum + sq, signed=False, n_word=64, n_frac=32)
-
         print(f"[FXP] Krok 4: Squared_diff_sum (final) = {squared_diffs_sum} (Oczekiwano: ~4030.3)")
-        print(f"       Status: {squared_diffs_sum.status}")  # Sprawdź, czy 'inaccuracy' zniknęło
+        print(f"       Status: {squared_diffs_sum.status}")
 
         # --- Krok 5: Variance ---
-        # POPRAWKA 4: Dzielimy (n_frac=32) przez (n_frac=0)
-        variance = Fxp(squared_diffs_sum / n, signed=False, n_word=64, n_frac=32)
+        squared_diffs_sum_float = squared_diffs_sum.get_val()
+        n_float = n.get_val()
+
+        # Wykonanie dzielenia na float:
+        variance_float = squared_diffs_sum_float / n_float
+
+        # Rzutowanie wyniku z powrotem na obiekt Fxp z docelowym formatem:
+        variance = Fxp(variance_float, signed=False, n_word=64, n_frac=32)
+
         print(f"[FXP] Krok 5: Variance = {variance} (Oczekiwano: ~0.0932)")
         print("--- DEBUG KONIEC: variance_loss (FXP) ---\n")
 
         return variance
-
     def variance_deriv(self, iwe, iwe_deriv):
         I = [pixel for row in iwe for pixel in row]  # lista Fxp
         dI = [grad for row in iwe_deriv for grad in row]  # lista [Fxp_vx, Fxp_vy]
