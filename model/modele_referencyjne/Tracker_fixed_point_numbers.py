@@ -24,7 +24,7 @@ class Tracker:
 
     def process_events(self):
         # Get the events between the specified indices
-        flow = [Fxp(0, True, 24, 16) for _ in range(self.numberParameters)]
+        flow = [Fxp(0, True, 32, 32) for _ in range(self.numberParameters)]
         while self.current_index < self.shape_loader.num_events:
             events = self.shape_loader.get_events_fxp(
                 self.current_index,
@@ -49,7 +49,7 @@ class Tracker:
             flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
 
             # Obliczamy koszt dla oryginalnych zdarzeń
-            flow_zero = [Fxp(0, signed=True, n_word=32, n_frac=16) for _ in range(self.numberParameters)]
+            flow_zero = [Fxp(0, signed=True, n_word=32, n_frac=32) for _ in range(self.numberParameters)]
             costOriginal, gradOriginal = self.calculate_cost(eventsROI, flow_zero)
 
             # Obliczamy koszt dla zdarzeń po przekształceniu flow
@@ -64,8 +64,8 @@ class Tracker:
             iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
             # Update ROI na podstawie flow (Fxp -> float)
-            x += float(flow[0])
-            y += float(flow[1])
+            x += flow[0]
+            y += flow[1]
             oldROI = self.ROI
             self.ROI = (x, y, w, h)
 
@@ -90,11 +90,11 @@ class Tracker:
         print(f"minTs: {minTs}, maxTs: {maxTs}")
         tSpan = maxTs - minTs  # 32c0u
         print(f"tSpan: {tSpan}")
-
+        self.tSpan = tSpan
         tsRef = minTs + tSpan * reference  # 9c17u
         print(f"tsRef (reference time): {tsRef}")
 
-        dt = [(Fxp(t, True, 15, 0) - Fxp(tsRef, True, 15, 0)) for t in ts]  # z15c0u
+        dt = [(Fxp(t, True, 18, 0) - Fxp(tsRef, True, 18, 0)) for t in ts]  # z185c0u
         print("First 5 dt values:")
         for i in range(min(5, len(dt))):
             print(f"  dt[{i}] = {(dt[i])}")
@@ -102,7 +102,7 @@ class Tracker:
         warpedEvents = []
 
         for i, e in enumerate(events[:10]):  # debug tylko pierwszych 10 zdarzeń
-            t = dt[i]  # z15c0u
+            t = dt[i]  # z18c0u
             x_new = e[1] - t * flow[0]
             y_new = e[2] - t * flow[1]
 
@@ -111,9 +111,9 @@ class Tracker:
             print(f"  New coords: x_new={x_new}, y_new={y_new}")
 
             warpedEvents.append([
-                Fxp(t, signed=True, n_word=15, n_frac=0),
-                Fxp(x_new, signed=False, n_word=19, n_frac=8),
-                Fxp(y_new, signed=False, n_word=18, n_frac=8),
+                Fxp(t, signed=True, n_word=18, n_frac=0),
+                Fxp(x_new, signed=False, n_word=27, n_frac=16),
+                Fxp(y_new, signed=False, n_word=26, n_frac=16),
                 e[3]
             ])
 
@@ -124,8 +124,8 @@ class Tracker:
 
             warpedEvents.append([
                 Fxp(t, signed=True, n_word=15, n_frac=0),
-                Fxp(x_new, signed=False, n_word=19, n_frac=8),
-                Fxp(y_new, signed=False, n_word=18, n_frac=8),
+                Fxp(x_new, signed=False, n_word=27, n_frac=16),
+                Fxp(y_new, signed=False, n_word=26, n_frac=16),
                 e[3]
             ])
         print(f"Total warped events: {len(warpedEvents)}")
@@ -151,8 +151,8 @@ class Tracker:
             y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
 
-            frac_x = Fxp((e[1] - x), signed=False, n_word=8, n_frac=8, rounding='floor')
-            frac_y = Fxp((e[2] - y), signed=False, n_word=8, n_frac=8, rounding='floor')
+            frac_x = Fxp((e[1] - x), signed=True, n_word=16, n_frac=16, rounding='floor')
+            frac_y = Fxp((e[2] - y), signed=True, n_word=16, n_frac=16, rounding='floor')
             frac_xy.append([frac_x, frac_y])
 
             if i < 5:
@@ -203,14 +203,14 @@ class Tracker:
             w_pos2.append(w2)
             w_pos3.append(w3)
 
-            dx_pos0.append(-(Fxp(1, False, 1, 0) - fy))
-            dx_pos1.append(-fy)
+            dx_pos0.append(Fxp((Fxp(-1, True, 1, 0) + fy), signed=True, n_word=17, n_frac=16))
+            dx_pos1.append(Fxp(-fy, signed=True, n_word=17, n_frac=16))
             dx_pos2.append(Fxp(1, False, 1, 0) - fy)
             dx_pos3.append(fy)
 
-            dy_pos0.append(-(Fxp(1, False, 1, 0) - fx))
+            dy_pos0.append(Fxp((Fxp(-1, True, 1, 0) + fx), signed=True, n_word=17, n_frac=16))
             dy_pos1.append(Fxp(1, False, 1, 0) - fx)
-            dy_pos2.append(-fx)
+            dy_pos2.append(Fxp(-fx, signed=True, n_word=17, n_frac=16))
             dy_pos3.append(fx)
 
             if i < 5:
@@ -234,6 +234,9 @@ class Tracker:
                 dy_pos2[i] * dt[i],
                 dy_pos3[i] * dt[i]
             ])
+            if i < 5:
+                print(d_wrt_vx)
+                print(d_wrt_vy)
 
         vals = []
         for i in range(len(events)):
@@ -286,7 +289,7 @@ class Tracker:
         # --- Krok 2: Total ---
         # Ta część działała idealnie
         total = Fxp(0, signed=False, n_word=64, n_frac=16)
-        for i, val in enumerate(flattened):
+        for val in flattened:
             total = Fxp(total + val, signed=False, n_word=64, n_frac=16)
         print(f"[FXP] Krok 2: Total (final) = {total} (Oczekiwano: ~795.0)")
         print(f"       Status: {total.status}")
@@ -297,7 +300,7 @@ class Tracker:
 
         # --- Krok 4: Squared Diffs Sum ---
         squared_diffs_sum = Fxp(0, signed=False, n_word=64, n_frac=32)
-        for i, val in enumerate(flattened):
+        for val in flattened:
             diff = Fxp(Fxp(val, signed=True, n_word=32, n_frac=16) - Fxp(mean, signed=True, n_word=32, n_frac=16), signed=True, n_word=32, n_frac=16)
             sq = Fxp(diff * diff, signed=False, n_word=64, n_frac=32)
             squared_diffs_sum = Fxp(squared_diffs_sum + sq, signed=False, n_word=64, n_frac=32)
@@ -347,7 +350,7 @@ class Tracker:
 
         grad_vx = Fxp(grad_vx * Fxp(two / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=17, n_frac=16), signed=True, n_word=64, n_frac=32)
         grad_vy = Fxp(grad_vy * Fxp(two / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=17, n_frac=16), signed=True, n_word=64, n_frac=32)
-        f"DEBUG: gradienty = {grad_vx}, {grad_vy}"
+        print(f"DEBUG: gradienty = {grad_vx}, {grad_vy}")
         return [grad_vx, grad_vy]
 
     def calculate_cost(self, events, flow):
@@ -359,12 +362,13 @@ class Tracker:
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
 
-    def optimize(self, events, flow0, device, maxIterations=200, lr=2):
+    def optimize(self, events, flow0, device, maxIterations=200, lr=Fxp(2, signed=True, n_word=2, n_frac=0)):
         flow = [f for f in flow0]
 
         for i in range(maxIterations):
             loss, grad = self.calculate_cost(events, flow)
-            flow = [f - g * lr for f, g in zip(flow, grad)]
+            print(f"Iteration {i}, Loss: {loss}, Grad: {grad}")
+            flow = [f - g * Fxp(7.42e-6, signed=True, n_word=32, n_frac=32) * lr for f, g in zip(flow, grad)]
             if i % 10 == 0 or i == maxIterations - 1:
                 print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
         return flow
