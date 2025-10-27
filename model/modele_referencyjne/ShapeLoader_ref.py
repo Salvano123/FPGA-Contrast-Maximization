@@ -21,7 +21,7 @@ class ShapeLoader:
                     continue
                 t, x, y, p = map(float, parts)
                 if self.startTime is None or t >= self.startTime:
-                    events.append([t, x, y, p])
+                    events.append([1e6*t, x, y, p])
 
         # wrzucamy od razu w tensor
         self.events = torch.tensor(events, dtype=torch.float32, device=self.device)

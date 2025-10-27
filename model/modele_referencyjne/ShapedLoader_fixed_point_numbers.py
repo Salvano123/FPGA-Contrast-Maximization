@@ -26,8 +26,6 @@ class ShapeLoader:
                 p = int(parts[3])
                 if t >= self.startTime:
                     events_list.append([t, x, y, p])
-                if i % 100000 == 0:
-                    print(f"[ShapeLoader] Processed line {i}, events collected: {len(events_list)}")
 
         self.events = np.array(events_list, dtype=np.float64)
         self.num_events = len(self.events)
