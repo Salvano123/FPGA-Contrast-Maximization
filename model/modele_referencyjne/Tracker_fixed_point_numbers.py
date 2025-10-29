@@ -92,10 +92,10 @@ class Tracker:
         tSpan = maxTs - minTs  # 32c0u
         print(f"tSpan: {tSpan}")
         self.tSpan = tSpan
-        tsRef = Fxp(minTs + tSpan * reference, signed=True, n_word=19, n_frac=1)  # 9c17u
+        tsRef = Fxp(minTs + tSpan * reference, signed=True, n_word=32, n_frac=1)  # 9c17u
         print(f"tsRef (reference time): {tsRef}")
 
-        dt = [(Fxp(t, True, 18, 0) - Fxp(tsRef, True, 19, 1)) for t in ts]  # z185c0u
+        dt = [(Fxp(t, True, 32, 0) - Fxp(tsRef, True, 32, 1)) for t in ts]  # z19c1u
         print("First 5 dt values:")
         for i in range(min(5, len(dt))):
             print(f"  dt[{i}] = {(dt[i])}")
@@ -112,7 +112,7 @@ class Tracker:
             print(f"  New coords: x_new={x_new}, y_new={y_new}")
 
             warpedEvents.append([
-                Fxp(t, signed=True, n_word=18, n_frac=0),
+                Fxp(t, signed=True, n_word=19, n_frac=1),
                 Fxp(x_new, signed=False, n_word=27, n_frac=16),
                 Fxp(y_new, signed=False, n_word=26, n_frac=16),
                 e[3]
@@ -124,7 +124,7 @@ class Tracker:
             y_new = e[2] - t * flow[1]
 
             warpedEvents.append([
-                Fxp(t, signed=True, n_word=15, n_frac=0),
+                Fxp(t, signed=True, n_word=19, n_frac=1),
                 Fxp(x_new, signed=False, n_word=27, n_frac=16),
                 Fxp(y_new, signed=False, n_word=26, n_frac=16),
                 e[3]
@@ -138,7 +138,7 @@ class Tracker:
         if dt is None:
             dt = [Fxp(0, signed=True, n_word=15, n_frac=0) for _ in range(len(events))]
         image = [Fxp(0, False, 32, 16) for _ in range(int(self.height * self.width))]
-        image_deriv = [[Fxp(0, False, 48, 16), Fxp(0, False, 48, 16)] for _ in range(int(self.height * self.width))]
+        image_deriv = [[Fxp(0, True, 48, 20), Fxp(0, True, 48, 20)] for _ in range(int(self.height * self.width))]
 
         floor_xy = []
         frac_xy = []
@@ -148,44 +148,64 @@ class Tracker:
 
         # Obliczamy floor i frac dla każdego zdarzenia
         for i, e in enumerate(events):
+            # ... (ta część była poprawna) ...
             x = Fxp(e[1], signed=False, n_word=11, n_frac=0, rounding='floor')
             y = Fxp(e[2], signed=False, n_word=10, n_frac=0, rounding='floor')
             floor_xy.append([x, y])
-
             frac_x = Fxp((e[1] - x), signed=True, n_word=16, n_frac=16, rounding='floor')
             frac_y = Fxp((e[2] - y), signed=True, n_word=16, n_frac=16, rounding='floor')
             frac_xy.append([frac_x, frac_y])
-
             if i < 5:
-                print(
-                    f"  Event {i}: x={e[1]}, y={e[2]}, floor_x={x}, floor_y={y}, frac_x={frac_x}, frac_y={frac_y}")
+                print(f"  Event {i}: x={e[1]}, y={e[2]}, floor_x={x}, floor_y={y}, frac_x={frac_x}, frac_y={frac_y}")
 
+        # ==================================================================
+        # === POCZĄTEK ZMODYFIKOWANEGO BLOKU (inds i inds_mask) ===
+        # ==================================================================
         inds = []
-        print("DEBUG: Budowanie listy indeksów (inds), sprawdzanie pierwszych 5 zdarzeń i ich granic:")
+        inds_mask = []
+        Fxp_1 = Fxp(1, False, 1, 0)
+
+        # Użyj intów do porównań granic
+        W_int = int(self.width)
+        H_int = int(self.height)
+
+        print("\nDEBUG: Budowanie listy indeksów (inds) i masek (inds_mask):")
         for i in range(len(floor_xy)):
             x0 = floor_xy[i][0]
             y0 = floor_xy[i][1]
+            x1 = x0 + Fxp_1
+            y1 = y0 + Fxp_1
 
-            candidates = [
-                x0 + y0 * self.width,
-                x0 + (y0 + Fxp(1, False, 1, 0)) * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + y0 * self.width,
-                (x0 + Fxp(1, False, 1, 0)) + (y0 + Fxp(1, False, 1, 0)) * self.width
-            ]
+            # 1. Oblicz indeksy (zawsze 4 na zdarzenie)
+            # Musimy rzutować na int, aby uniknąć mnożenia Fxp * int
+            idx0 = int(x0) + int(y0) * W_int
+            idx1 = int(x0) + int(y1) * W_int
+            idx2 = int(x1) + int(y0) * W_int
+            idx3 = int(x1) + int(y1) * W_int
 
-            for c in candidates:
-                in_bounds = (
-                        Fxp(0, False, 1, 0) <= x0 < self.width and
-                        Fxp(0, False, 1, 0) <= y0 < self.height
-                )
-                if in_bounds:
-                    inds.append(c)
+            inds.extend([idx0, idx1, idx2, idx3])
+
+            # 2. Oblicz maski (osobno dla każdego narożnika)
+            x0_int, y0_int = int(x0), int(y0)
+            x1_int, y1_int = int(x1), int(y1)
+
+            mask0 = (0 <= x0_int < W_int) and (0 <= y0_int < H_int)
+            mask1 = (0 <= x0_int < W_int) and (0 <= y1_int < H_int)
+            mask2 = (0 <= x1_int < W_int) and (0 <= y0_int < H_int)
+            mask3 = (0 <= x1_int < W_int) and (0 <= y1_int < H_int)
+
+            inds_mask.extend([mask0, mask1, mask2, mask3])
 
             if i < 5:
-                print(
-                    f"  Event {i}: floor_x={x0}, floor_y={y0}, indices candidates={[c for c in candidates]}, in_bounds={in_bounds}")
+                print(f"  Event {i}: floor_x={x0}, floor_y={y0}")
+                print(f"    Indices: {[idx0, idx1, idx2, idx3]}")
+                print(f"    Masks:   {[mask0, mask1, mask2, mask3]}")
 
-        print(f"DEBUG: Całkowita liczba indeksów: {len(inds)} (powinna być ~4 * liczba zdarzeń)")
+        print(f"\nDEBUG: Całkowita liczba indeksów (powinna być 4 * N): {len(inds)}")
+        print(f"DEBUG: Całkowita liczba masek (powinna być 4 * N): {len(inds_mask)}")
+        # ==================================================================
+        # === KONIEC ZMODYFIKOWANEGO BLOKU ===
+        # ==================================================================
 
         # Debug wag i pochodnych
         print("DEBUG: Pierwsze 5 wag i pochodnych:")
@@ -223,17 +243,17 @@ class Tracker:
         d_wrt_vx, d_wrt_vy = [], []
         for i in range(len(frac_xy)):
             d_wrt_vx.extend([
-                dx_pos0[i] * dt[i],
-                dx_pos1[i] * dt[i],
-                dx_pos2[i] * dt[i],
-                dx_pos3[i] * dt[i]
+                Fxp(dx_pos0[i] * dt[i], True, 40, 20),
+                Fxp(dx_pos1[i] * dt[i], True, 40, 20),
+                Fxp(dx_pos2[i] * dt[i], True, 40, 20),
+                Fxp(dx_pos3[i] * dt[i], True, 40, 20),
             ])
 
             d_wrt_vy.extend([
-                dy_pos0[i] * dt[i],
-                dy_pos1[i] * dt[i],
-                dy_pos2[i] * dt[i],
-                dy_pos3[i] * dt[i]
+                Fxp(dy_pos0[i] * dt[i], True, 40, 20),
+                Fxp(dy_pos1[i] * dt[i], True, 40, 20),
+                Fxp(dy_pos2[i] * dt[i], True, 40, 20),
+                Fxp(dy_pos3[i] * dt[i], True, 40, 20),
             ])
 
         # ===============================================================
@@ -246,13 +266,13 @@ class Tracker:
         # BLOK ZAPISU D_WRT_V (FXP) - PO WARPOWANIU
         # ===============================================================
         # dt jest ustawiane tylko przy warpowaniu
-        if dt is not None and not self.saved_d_wrt_v_warped:
+        if dt != [Fxp(0, signed=True, n_word=15, n_frac=0) for _ in range(len(events))] and not self.saved_d_wrt_v_warped:
             print("\n[DEBUG] ZAPISYWANIE D_WRT_V (FXP) PO WARPOWANIU")
 
             # Konwersja Fxp na float numpy arrays
             d_wrt_vx_float = np.array([d.__float__() for d in d_wrt_vx], dtype=np.float64)
             d_wrt_vy_float = np.array([d.__float__() for d in d_wrt_vy], dtype=np.float64)
-
+            print(d_wrt_vx)
             np.save("d_wrt_vx_fxp_warped.npy", d_wrt_vx_float)
             np.save("d_wrt_vy_fxp_warped.npy", d_wrt_vy_float)
 
@@ -267,50 +287,76 @@ class Tracker:
         # Debug: długości list
         print(f"DEBUG: Length inds={len(inds)}, vals={len(vals)}, d_wrt_vx={len(d_wrt_vx)}")
 
-        # Accumulation into image matrices z debugiem
-        print("DEBUG: Sumowanie wartości do obrazu (image) i jego pochodnych (image_deriv) - pierwsze 10 elementów:")
-        for i, (idx, val) in enumerate(zip(inds[:10], vals[:10])):
-            print(f"  idx={int(idx)}, val={val}")
-            image[int(idx)] = image[int(idx)] + val
+        for i in range(len(inds)):
+            if inds_mask[i]:  # <- KLUCZOWA POPRAWKA! Sprawdź maskę
+                idx = inds[i]  # inds[i] to już jest int
 
-        for i, idx in enumerate(inds[:10]):
-            print(f"  Indeks derivative {i}: {int(idx)}, d_wrt_vx={d_wrt_vx[i]}, d_wrt_vy={d_wrt_vy[i]}")
-            image_deriv[int(idx)][0] += d_wrt_vx[i]
-            image_deriv[int(idx)][1] += d_wrt_vy[i]
+                # Debugowanie tylko kilku pierwszych
+                if i < 20:  # (4 * 5 zdarzeń)
+                    print(f"  Akumulacja: i_global={i}, idx={idx}, val={vals[i]}")
+                    print(f"    d_wrt_vx={d_wrt_vx[i]}, d_wrt_vy={d_wrt_vy[i]}")
 
-        # Pełne uzupełnienie pozostałych, jeśli potrzebne (usuń limit 10 jeśli chcesz debugować wszystkie)
-        for idx, val in zip(inds[10:], vals[10:]):
-            image[int(idx)] = image[int(idx)] + val
+                image[idx] = image[idx] + vals[i]
+                image_deriv[idx][0] = Fxp(image_deriv[idx][0] + d_wrt_vx[i], True, 48, 20)
+                image_deriv[idx][1] = Fxp(image_deriv[idx][1] + d_wrt_vy[i], True, 48, 20)
+        output_filename = "image_deriv_fxp_debug.txt"
+        H_int = int(self.height)
+        W_int = int(self.width)
 
-        for i, idx in enumerate(inds[10:], start=10):
-            image_deriv[int(idx)][0] += d_wrt_vx[i]
-            image_deriv[int(idx)][1] += d_wrt_vy[i]
+        # --- Kluczowy blok zapisu do pliku ---
+        try:
+            with open(output_filename, 'w') as f:
+                f.write("--- Pełny wydruk image_deriv (FXP po akumulacji) ---\n")
+                f.write(f"Kształt: {H_int * W_int} pikseli (Wierszowo [vx, vy])\n")
+                f.write("-----------------------------------------------------\n")
 
-            # ===============================================================
-            # BLOK ZAPISU IMAGE_DERIV (FXP) - POPRAWIONY
-            # ===============================================================
-            if not hasattr(self, 'saved_final_iwe_deriv'):
-                self.saved_final_iwe_deriv = False
+                # Iterujemy przez listę par [vx, vy]
+                for idx, pair in enumerate(image_deriv):
+                    # Konwersja obiektów Fxp na float
+                    vx_float = pair[0]
+                    vy_float = pair[1]
 
-            if not self.saved_final_iwe_deriv:
-                print("\n[DEBUG] ZAPISYWANIE KOŃCOWEGO IMAGE_DERIV (FXP)")
+                    # Zapis w formacie wierszowym (jedna para na wiersz)
+                    # Używamy formatowania .10f dla wysokiej precyzji
+                    f.write(f"Piksel {idx}: vx={vx_float}, vy={vy_float}\n")
 
-                # 1. Konwersja list FXP na NumPy array float64 (lista ma kształt [H*W, 2])
-                image_deriv_np = np.array([
-                    [px[0].__float__(), px[1].__float__()]
-                    for px in image_deriv
-                ], dtype=np.float64)
+            print(f"\n✅ Pomyślnie zapisano sformatowany tensor do: {output_filename}")
+        except Exception as e:
+            print(f"BŁĄD: Nie udało się zapisać pliku: {e}")
 
-                # 2. POPRAWKA BŁĘDU: Konwersja self.height i self.width na int przed reshape
-                H_int = int(self.height)
-                W_int = int(self.width)
+        print("DEBUG: Akumulacja zakończona.")
 
-                # 3. Zmiana kształtu na (H, W, 2)
-                image_deriv_np = image_deriv_np.reshape((H_int, W_int, 2))
+        # ==================================================================
+        # === KONIEC ZMODYFIKOWANEGO BLOKU ===
+        # ==================================================================
 
-                np.save("image_deriv_fxp_final.npy", image_deriv_np)
-                self.saved_final_iwe_deriv = True
-                print("Zapisano image_deriv_fxp_final.npy")
+
+
+        # ===============================================================
+        # BLOK ZAPISU IMAGE_DERIV (FXP) - POPRAWIONY
+        # ===============================================================
+        if not hasattr(self, 'saved_final_iwe_deriv'):
+            self.saved_final_iwe_deriv = False
+
+        if not self.saved_final_iwe_deriv:
+            print("\n[DEBUG] ZAPISYWANIE KOŃCOWEGO IMAGE_DERIV (FXP)")
+
+            # 1. Konwersja list FXP na NumPy array float64 (lista ma kształt [H*W, 2])
+            image_deriv_np = np.array([
+                [px[0].__float__(), px[1].__float__()]
+                for px in image_deriv
+            ], dtype=np.float64)
+
+            # 2. POPRAWKA BŁĘDU: Konwersja self.height i self.width na int przed reshape
+            H_int = int(self.height)
+            W_int = int(self.width)
+
+            # 3. Zmiana kształtu na (H, W, 2)
+            image_deriv_np = image_deriv_np.reshape((H_int, W_int, 2))
+
+            np.save("image_deriv_fxp_final.npy", image_deriv_np)
+            self.saved_final_iwe_deriv = True
+            print("Zapisano image_deriv_fxp_final.npy")
             # ===============================================================
         image_2d = [image[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
         image_deriv_2d = [image_deriv[r * int(self.width):(r + 1) * int(self.width)] for r in range(int(self.height))]
@@ -375,22 +421,22 @@ class Tracker:
         total_dI_vy = Fxp(0, signed=True, n_word=64, n_frac=16)
         for i, val in enumerate(I):
             total_I = Fxp(total_I + val, signed=False, n_word=64, n_frac=16)
-            total_dI_vx = Fxp(total_dI_vx + Fxp(dI[i][0], signed=True, n_word=48, n_frac=16), signed=True, n_word=64, n_frac=16)
-            total_dI_vy = Fxp(total_dI_vy + Fxp(dI[i][1], signed=True, n_word=48, n_frac=16), signed=True, n_word=64, n_frac=16)
+            total_dI_vx = Fxp(total_dI_vx + Fxp(dI[i][0], signed=True, n_word=48, n_frac=20), signed=True, n_word=64, n_frac=20)
+            total_dI_vy = Fxp(total_dI_vy + Fxp(dI[i][1], signed=True, n_word=48, n_frac=20), signed=True, n_word=64, n_frac=20)
 
         I_mean = Fxp(total_I / N, signed=False, n_word=32, n_frac=24)
         print(f"[FXP] Krok 2: Mean = {I_mean}")
         dI_mean_vx = Fxp(total_dI_vx / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=32, n_frac=24)
         dI_mean_vy = Fxp(total_dI_vy / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=32, n_frac=24)
         print(f"[FXP] Krok 3: dI Mean = [{dI_mean_vx}, {dI_mean_vy}]")
-        grad_vx = Fxp(0, signed=True, n_word=64, n_frac=24)
-        grad_vy = Fxp(0, signed=True, n_word=64, n_frac=24)
+        grad_vx = Fxp(0, signed=True, n_word=64, n_frac=32)
+        grad_vy = Fxp(0, signed=True, n_word=64, n_frac=32)
         two = Fxp(2, signed=True, n_word=17, n_frac=16)
         print("\n[FXP] Krok 4: Pierwsze 5 wartości 'diff':")
         for i, val in enumerate(I):
             diff = Fxp(Fxp(val, signed=True, n_word=32, n_frac=16) - Fxp(I_mean, signed=True, n_word=32, n_frac=24), signed=True, n_word=24, n_frac=16)
-            grad_vx = Fxp(grad_vx + Fxp(diff * (Fxp(Fxp(dI[i][0], signed=True, n_word=48, n_frac=16) - dI_mean_vx, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
-            grad_vy = Fxp(grad_vy + Fxp(diff * (Fxp(Fxp(dI[i][1], signed=True, n_word=48, n_frac=16) - dI_mean_vy, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
+            grad_vx = Fxp(grad_vx + Fxp(diff * (Fxp(Fxp(dI[i][0], signed=True, n_word=48, n_frac=20) - dI_mean_vx, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
+            grad_vy = Fxp(grad_vy + Fxp(diff * (Fxp(Fxp(dI[i][1], signed=True, n_word=48, n_frac=20) - dI_mean_vy, signed=True, n_word=32, n_frac=16)), signed=True, n_word=64, n_frac=32), signed=True, n_word=64, n_frac=32)
             if i < 5:
                 print(f"Index {i}: {diff}")
         grad_vx = Fxp(grad_vx * Fxp(two / Fxp(N, signed=True, n_word=24, n_frac=0), signed=True, n_word=17, n_frac=16), signed=True, n_word=64, n_frac=32)
