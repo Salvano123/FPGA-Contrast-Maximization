@@ -27,8 +27,13 @@ class Tracker:
     def process_events(self):
         # Get the events between the specified indices
         flow = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
+        flow_comp = np.zeros(self.numberParameters)
         while self.current_index < self.shape_loader.num_events:
             events_fxp = self.shape_loader.get_events_fxp(
+                self.current_index,
+                self.current_index + self.batch_size
+            )
+            events_comp = self.shape_loader.get_events(
                 self.current_index,
                 self.current_index + self.batch_size
             )
@@ -46,12 +51,16 @@ class Tracker:
                 'p': events_fxp['p'][mask_x & mask_y]
             }
 
+            mask_x_comp = (events_comp[:, 1] >= x) & (events_comp[:, 1] < x + w)
+            mask_y_comp = (events_comp[:, 2] >= y) & (events_comp[:, 2] < y + h)
+            eventsROI_comp = events_comp[mask_x_comp & mask_y_comp]
+
             # print(f"[DEBUG] Batch : {len(eventsROI)} events in ROI")
             if len(eventsROI["t"]) == 0:
                 print("No events in the ROI!")
                 continue
 
-            flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
+            flow = self.optimize(eventsROI, eventsROI_comp, flow, flow_comp, maxIterations=self.maxIterations)
 
             # Obliczamy koszt dla oryginalnych zdarzeń
             flow_zero = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
@@ -83,30 +92,41 @@ class Tracker:
             if key == 27:  # ESC
                 break
 
-    def warp_events(self, events, flow, reference):
+    def warp_events(self, events, events_comp, flow, flow_comp, reference):
 
         ts = events['t']  # lista Fxp
 
         maxTs = ts[-1]  # 32c0u
+        maxTs_comp = events_comp[-1, 0]  # float
         minTs = ts[0]  # 32c0u
+        minTs_comp = events_comp[0, 0]  # float
         tSpan = maxTs - minTs  # 32c0u
+        tSpan_comp = maxTs_comp - minTs_comp  # float
         self.tSpan = tSpan
         reference = Fxp(reference, signed=False, n_word=1, n_frac=1)
 
         tsRef = minTs + tSpan * reference
         tsRef = Fxp(tsRef, signed=True, n_word=32, n_frac=0)  # z31c0u
+        tsRef_comp = minTs_comp + tSpan_comp * reference  # float
 
         dt = ts - tsRef
         dt = Fxp(dt, signed=True, n_word=19, n_frac=0)  # z18c0u
+        dt_comp = events_comp[:, 0] - tsRef_comp  # float
 
         x_warped = events['x'] - dt * flow[0]
         y_warped = events['y'] - dt * flow[1]
         x_warped = Fxp(x_warped, signed=False, n_word=42, n_frac=32)
         y_warped = Fxp(y_warped, signed=False, n_word=42, n_frac=32)
+        x_warped_comp = events_comp[:, 1] - dt_comp * flow_comp[0]
+        y_warped_comp = events_comp[:, 2] - dt_comp * flow_comp[1]
 
         warpedEvents = {"t": dt, "x": x_warped, "y": y_warped, "p": events['p']}
-        
-        return warpedEvents, dt
+        warpedEvents_comp = events_comp.clone()
+        warpedEvents_comp[..., 0] = dt_comp
+        warpedEvents_comp[..., 1] = x_warped_comp
+        warpedEvents_comp[..., 2] = y_warped_comp
+
+        return warpedEvents, warpedEvents_comp, dt, dt_comp
 
     def calculate_iwe_and_iwe_deriv(self, events, dt=None):
         if dt is None:
@@ -291,23 +311,20 @@ class Tracker:
 
         return [grad_vx, grad_vy]
 
-    def calculate_cost(self, events, flow):
+    def calculate_cost(self, events, events_comp, flow, flow_comp):
         # iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
-        print("Events number:", len(events['t']))
-        eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
-        print("Events number:", len(eventsWarpedMiddle['t']))
+        eventsWarpedMiddle, eventsWarpedMiddle_comp, dt, dt_comp = self.warp_events(events, events_comp, flow, flow_comp, reference=0.5)
          # Oblicz IWE i jego pochodną dla zdarzeń po warpowaniu
         iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
-        print("calculate_iwe_and_iwe_deriv finished!")
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
 
-    def optimize(self, events, flow0, device, maxIterations=200, lr=Fxp(2, signed=True, n_word=2, n_frac=0)):
+    def optimize(self, events, events_comp, flow0, flow_comp, maxIterations=200, lr=2):
         flow = flow0
 
         for i in range(maxIterations):
-            loss, grad = self.calculate_cost(events, flow)
+            loss, grad = self.calculate_cost(events, events_comp, flow, flow_comp)
             # print(f"Iteration {i}, Loss: {loss}, Grad: {grad}")
             flow = flow - lr * grad
             # if i % 10 == 0 or i == maxIterations - 1:
