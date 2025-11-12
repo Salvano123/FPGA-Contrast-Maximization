@@ -124,6 +124,7 @@ class Tracker:
         w_pos1 = (1 - frac_xy[..., 0]) * frac_xy[..., 1]
         w_pos2 = frac_xy[..., 0] * (1 - frac_xy[..., 1])
         w_pos3 = frac_xy[..., 0] * frac_xy[..., 1]
+        
         dx_pos0 = -(1-frac_xy[..., 1])
         dx_pos1 = -frac_xy[..., 1]
         dx_pos2 = 1 - frac_xy[..., 1]
