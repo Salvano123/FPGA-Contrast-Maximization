@@ -1,0 +1,376 @@
+from torchvision.transforms.functional import gaussian_blur
+from ShapedLoader_fixed_point_numbers import ShapeLoader
+import numpy as np
+import cv2
+import time
+import torch
+from fxpmath import Fxp
+
+
+# usuwanie dystorsji, wariancja, 1 czas ref, gradient ascent, bilinear voting
+class Tracker:
+
+    def __init__(self, pathEvents, pathCalib, device, batch_size, initialROI, startTime):
+        self.path = pathEvents
+        self.shape_loader = ShapeLoader(pathEvents, pathCalib, startTime)
+        self.shape_loader.load_events()
+        self.height, self.width = self.shape_loader.sensor_shape
+        self.current_index = 0
+        self.device = device
+        self.batch_size = batch_size
+        self.ROI = initialROI
+        self.numberParameters = 2  # vx, vy
+        self.maxIterations = 200
+        self.blurSigma = 0
+        self.saved_iwe_deriv_warped = False
+
+    def process_events(self):
+        # Get the events between the specified indices
+        flow = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
+        while self.current_index < self.shape_loader.num_events:
+            events_fxp = self.shape_loader.get_events_fxp(
+                self.current_index,
+                self.current_index + self.batch_size
+            )
+            self.current_index += self.batch_size
+            # print(f"[DEBUG] Batch {len(events)} total events")
+
+            # Select events within the ROI
+            x, y, w, h = self.ROI
+            mask_x = (events_fxp['x'] >= x) & (events_fxp['x'] < x + w)
+            mask_y = (events_fxp['y'] >= y) & (events_fxp['y'] < y + h)
+            eventsROI = {
+                't': events_fxp['t'][mask_x & mask_y],
+                'x': events_fxp['x'][mask_x & mask_y],
+                'y': events_fxp['y'][mask_x & mask_y],
+                'p': events_fxp['p'][mask_x & mask_y]
+            }
+
+            # print(f"[DEBUG] Batch : {len(eventsROI)} events in ROI")
+            if len(eventsROI["t"]) == 0:
+                print("No events in the ROI!")
+                continue
+
+            flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
+
+            # Obliczamy koszt dla oryginalnych zdarzeń
+            flow_zero = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
+            costOriginal, gradOriginal = self.calculate_cost(eventsROI, flow_zero)
+
+            # Obliczamy koszt dla zdarzeń po przekształceniu flow
+            costWarped, gradWarped = self.calculate_cost(eventsROI, flow)
+
+            # Wyświetlamy wartości wariancji (Fxp -> float dla debug)
+            print(f"Cost Original: {costOriginal}, Cost Warped: {costWarped}")
+
+            # Obliczamy IWE dla wyświetlenia
+            iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events_fxp)
+            warped_events, _ = self.warp_events(events_fxp, flow, reference=0.5)
+            iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
+
+            # Update ROI na podstawie flow (Fxp -> float)
+            x += flow[0]
+            y += flow[1]
+            oldROI = self.ROI
+            self.ROI = (x, y, w, h)
+
+            # Wyświetlamy obrazy
+            self.display_iwe_roi(iweOriginal, self.ROI, oldROI)
+            self.display_iwe(iweWarpedMiddle)
+
+            # Czekamy na naciśnięcie klawisza
+            key = cv2.waitKey(0)
+            if key == 27:  # ESC
+                break
+
+    def warp_events(self, events, flow, reference):
+
+        ts = events['t']  # lista Fxp
+
+        maxTs = ts[-1]  # 32c0u
+        minTs = ts[0]  # 32c0u
+        tSpan = maxTs - minTs  # 32c0u
+        self.tSpan = tSpan
+        reference = Fxp(reference, signed=False, n_word=1, n_frac=1)
+
+        tsRef = minTs + tSpan * reference
+        tsRef = Fxp(tsRef, signed=True, n_word=32, n_frac=0)  # z31c0u
+
+        dt = ts - tsRef
+        dt = Fxp(dt, signed=True, n_word=19, n_frac=0)  # z18c0u
+
+        x_warped = events['x'] - dt * flow[0]
+        y_warped = events['y'] - dt * flow[1]
+        x_warped = Fxp(x_warped, signed=False, n_word=42, n_frac=32)
+        y_warped = Fxp(y_warped, signed=False, n_word=42, n_frac=32)
+
+        warpedEvents = {"t": dt, "x": x_warped, "y": y_warped, "p": events['p']}
+        
+        return warpedEvents, dt
+
+    def calculate_iwe_and_iwe_deriv(self, events, dt=None):
+        if dt is None:
+            dt = Fxp(np.zeros(len(events["t"])), signed=True, n_word=19, n_frac=0)
+        # image = Fxp(np.zeros(int(self.height * self.width)), signed=False, n_word=32, n_frac=16)
+        # image_deriv = Fxp(np.zeros((int(self.height * self.width), 2)), signed=True, n_word=48, n_frac=20)
+        image_np = np.zeros(int(self.height * self.width), dtype=np.float64)
+        image_deriv_np = np.zeros((int(self.height * self.width), 2), dtype=np.float64)
+
+        x_fxp = events['x']
+        y_fxp = events['y']
+
+        x_floor_fxp = Fxp(x_fxp, signed=False, n_word=10, n_frac=0)
+        y_floor_fxp = Fxp(y_fxp, signed=False, n_word=10, n_frac=0)
+
+        x_floor_np = np.array(x_floor_fxp, dtype=np.int32)
+        y_floor_np = np.array(y_floor_fxp, dtype=np.int32)
+
+        x_frac_fxp = x_fxp - x_floor_fxp
+        y_frac_fxp = y_fxp - y_floor_fxp
+        x_frac_fxp = Fxp(x_frac_fxp, signed=False, n_word=32, n_frac=32)
+        y_frac_fxp = Fxp(y_frac_fxp, signed=False, n_word=32, n_frac=32)
+
+        # inds0 = x_floor + y_floor * int(self.width)
+        # inds1 = x_floor + (y_floor + 1) * int(self.width)
+        # inds2 = (x_floor + 1) + y_floor * int(self.width)
+        # inds3 = (x_floor + 1) + (y_floor + 1) * int(self.width)
+
+        # inds_mask0 = (0 <= x_floor) * (x_floor < self.width) * (0 <= y_floor) * (y_floor < self.height)
+        # inds_mask1 = (0 <= x_floor) * (x_floor < self.width) * (0 <= y_floor + 1) * (y_floor + 1 < self.height)
+        # inds_mask2 = (0 <= x_floor + 1) * (x_floor + 1 < self.width) * (0 <= y_floor) * (y_floor < self.height)
+        # inds_mask3 = (0 <= x_floor + 1) * (x_floor + 1 < self.width) * (0 <= y_floor + 1) * (y_floor + 1 < self.height)
+
+        inds = np.concatenate([
+            x_floor_np + y_floor_np * int(self.width),
+            x_floor_np + (y_floor_np + 1) * int(self.width),
+            (x_floor_np + 1) + y_floor_np * int(self.width),
+            (x_floor_np + 1) + (y_floor_np + 1) * int(self.width)
+        ])
+        inds_mask = np.concatenate([
+            (0 <= x_floor_np) * (x_floor_np < self.width) * (0 <= y_floor_np) * (y_floor_np < self.height),
+            (0 <= x_floor_np) * (x_floor_np < self.width) * (0 <= y_floor_np + 1) * (y_floor_np + 1 < self.height),
+            (0 <= x_floor_np + 1) * (x_floor_np + 1 < self.width) * (0 <= y_floor_np) * (y_floor_np < self.height),
+            (0 <= x_floor_np + 1) * (x_floor_np + 1 < self.width) * (0 <= y_floor_np + 1) * (y_floor_np + 1 < self.height)], axis=-1)
+        inds = (inds * inds_mask).astype(np.int64)
+
+        w_pos0_fxp = (1- x_frac_fxp) * (1 - y_frac_fxp)
+        w_pos1_fxp = (1 - x_frac_fxp) * y_frac_fxp
+        w_pos2_fxp = x_frac_fxp * (1 - y_frac_fxp)
+        w_pos3_fxp = x_frac_fxp * y_frac_fxp
+        w_pos0_fxp = Fxp(w_pos0_fxp, signed=False, n_word=32, n_frac=32)
+        w_pos1_fxp = Fxp(w_pos1_fxp, signed=False, n_word=32, n_frac=32)
+        w_pos2_fxp = Fxp(w_pos2_fxp, signed=False, n_word=32, n_frac=32)
+        w_pos3_fxp = Fxp(w_pos3_fxp, signed=False, n_word=32, n_frac=32)
+
+        dx_pos0_fxp = -1 + y_frac_fxp
+        dx_pos1_fxp = -y_frac_fxp
+        dx_pos2_fxp = 1 - y_frac_fxp
+        dx_pos3_fxp = y_frac_fxp
+        dx_pos0_fxp = Fxp(dx_pos0_fxp, signed=True, n_word=33, n_frac=32)
+        dx_pos1_fxp = Fxp(dx_pos1_fxp, signed=True, n_word=33, n_frac=32)
+        dx_pos2_fxp = Fxp(dx_pos2_fxp, signed=True, n_word=33, n_frac=32)
+        dx_pos3_fxp = Fxp(dx_pos3_fxp, signed=True, n_word=33, n_frac=32)
+
+        dy_pos0_fxp = -1 + x_frac_fxp
+        dy_pos1_fxp = 1 - x_frac_fxp
+        dy_pos2_fxp = -x_frac_fxp
+        dy_pos3_fxp = x_frac_fxp
+        dy_pos0_fxp = Fxp(dy_pos0_fxp, signed=True, n_word=33, n_frac=32)
+        dy_pos1_fxp = Fxp(dy_pos1_fxp, signed=True, n_word=33, n_frac=32)
+        dy_pos2_fxp = Fxp(dy_pos2_fxp, signed=True, n_word=33, n_frac=32)
+        dy_pos3_fxp = Fxp(dy_pos3_fxp, signed=True, n_word=33, n_frac=32)
+
+        d_wrt_vx0_fxp = dx_pos0_fxp * dt
+        d_wrt_vx1_fxp = dx_pos1_fxp * dt
+        d_wrt_vx2_fxp = dx_pos2_fxp * dt
+        d_wrt_vx3_fxp = dx_pos3_fxp * dt
+        d_wrt_vx0_fxp = Fxp(d_wrt_vx0_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vx1_fxp = Fxp(d_wrt_vx1_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vx2_fxp = Fxp(d_wrt_vx2_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vx3_fxp = Fxp(d_wrt_vx3_fxp, signed=True, n_word=33, n_frac=32)
+
+        d_wrt_vy0_fxp = dy_pos0_fxp * dt
+        d_wrt_vy1_fxp = dy_pos1_fxp * dt
+        d_wrt_vy2_fxp = dy_pos2_fxp * dt
+        d_wrt_vy3_fxp = dy_pos3_fxp * dt
+        d_wrt_vy0_fxp = Fxp(d_wrt_vy0_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vy1_fxp = Fxp(d_wrt_vy1_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vy2_fxp = Fxp(d_wrt_vy2_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vy3_fxp = Fxp(d_wrt_vy3_fxp, signed=True, n_word=33, n_frac=32)
+
+        w_pos0_np = np.array(w_pos0_fxp, dtype=np.float64)
+        w_pos1_np = np.array(w_pos1_fxp, dtype=np.float64)
+        w_pos2_np = np.array(w_pos2_fxp, dtype=np.float64)
+        w_pos3_np = np.array(w_pos3_fxp, dtype=np.float64)
+
+        d_wrt_vx0_np = np.array(d_wrt_vx0_fxp, dtype=np.float64)
+        d_wrt_vx1_np = np.array(d_wrt_vx1_fxp, dtype=np.float64)
+        d_wrt_vx2_np = np.array(d_wrt_vx2_fxp, dtype=np.float64)
+        d_wrt_vx3_np = np.array(d_wrt_vx3_fxp, dtype=np.float64)
+
+        d_wrt_vy0_np = np.array(d_wrt_vy0_fxp, dtype=np.float64)
+        d_wrt_vy1_np = np.array(d_wrt_vy1_fxp, dtype=np.float64)
+        d_wrt_vy2_np = np.array(d_wrt_vy2_fxp, dtype=np.float64)
+        d_wrt_vy3_np = np.array(d_wrt_vy3_fxp, dtype=np.float64)
+
+        vals = np.concatenate([w_pos0_np, w_pos1_np, w_pos2_np, w_pos3_np], axis=-1)
+        vals = vals * inds_mask
+        np.add.at(image_np, inds, vals)
+        image_np = image_np.reshape((self.height, self.width))
+
+        d_wrt_vx = np.concatenate([d_wrt_vx0_np, d_wrt_vx1_np, d_wrt_vx2_np, d_wrt_vx3_np], axis=-1)
+        d_wrt_vy = np.concatenate([d_wrt_vy0_np, d_wrt_vy1_np, d_wrt_vy2_np, d_wrt_vy3_np], axis=-1)
+
+        vals = np.stack([d_wrt_vx, d_wrt_vy], axis=-1)
+        vals = vals * inds_mask[:, np.newaxis]
+
+        np.add.at(image_deriv_np, inds, vals)
+        image_deriv_np = image_deriv_np.reshape((self.height, self.width, 2))
+
+        image_fxp = Fxp(image_np, signed=False, n_word=48, n_frac=32)
+        image_deriv_fxp = Fxp(image_deriv_np, signed=True, n_word=49, n_frac=32)
+
+        return image_fxp, image_deriv_fxp
+
+    def variance_loss(self, iwe_fxp):
+
+        iwe_mean_fxp = iwe_fxp.mean()
+        N = Fxp(self.height * self.width, signed=False, n_word=24, n_frac=0)
+        diff_fxp = iwe_fxp - iwe_mean_fxp
+        diff_fxp = Fxp(diff_fxp, signed=True, n_word=65, n_frac=32)
+
+        squared_diff_fxp = diff_fxp * diff_fxp
+        squared_diff_fxp = Fxp(squared_diff_fxp, signed=False, n_word=64, n_frac=32)
+        variance_fxp = squared_diff_fxp.mean()
+        variance_fxp = Fxp(variance_fxp, signed=False, n_word=64, n_frac=32)
+
+        return variance_fxp
+
+    def variance_deriv(self, iwe_fxp, iwe_deriv_fxp):
+        N = Fxp(self.height * self.width, signed=False, n_word=24, n_frac=0)
+        
+        iwe_mean_fxp = iwe_fxp.mean()
+        iwe_mean_fxp = Fxp(iwe_mean_fxp, signed=False, n_word=48, n_frac=32)
+
+        iwe_diff_fxp = iwe_fxp - iwe_mean_fxp
+        iwe_diff_fxp = Fxp(iwe_diff_fxp, signed=True, n_word=49, n_frac=32)
+
+
+        iwe_deriv_x_fxp = iwe_deriv_fxp[:, :, 0]
+        iwe_deriv_y_fxp = iwe_deriv_fxp[:, :, 1]
+
+        iwe_deriv_x_mean_fxp = iwe_deriv_x_fxp.mean()
+        iwe_deriv_x_mean_fxp = Fxp(iwe_deriv_x_mean_fxp, signed=True, n_word=49, n_frac=32)
+
+        iwe_deriv_y_mean_fxp = iwe_deriv_y_fxp.mean()
+        iwe_deriv_y_mean_fxp = Fxp(iwe_deriv_y_mean_fxp, signed=True, n_word=49, n_frac=32)
+
+        iwe_deriv_x_diff_fxp = iwe_deriv_x_fxp - iwe_deriv_x_mean_fxp
+        iwe_deriv_x_diff_fxp = Fxp(iwe_deriv_x_diff_fxp, signed=True, n_word=49, n_frac=32)
+
+        iwe_deriv_y_diff_fxp = iwe_deriv_y_fxp - iwe_deriv_y_mean_fxp
+        iwe_deriv_y_diff_fxp = Fxp(iwe_deriv_y_diff_fxp, signed=True, n_word=49, n_frac=32)
+
+        iwe_mult_x_fxp = iwe_diff_fxp * iwe_deriv_x_diff_fxp
+        iwe_mult_x_fxp = Fxp(iwe_mult_x_fxp, signed=True, n_word=64, n_frac=32)
+
+        iwe_mult_y_fxp = iwe_diff_fxp * iwe_deriv_y_diff_fxp
+        iwe_mult_y_fxp = Fxp(iwe_mult_y_fxp, signed=True, n_word=64, n_frac=32)
+
+        iwe_mean_x_fxp = iwe_mult_x_fxp.mean()
+        iwe_mean_x_fxp = Fxp(iwe_mean_x_fxp, signed=True, n_word=64, n_frac=32)
+
+        iwe_mean_y_fxp = iwe_mult_y_fxp.mean()
+        iwe_mean_y_fxp = Fxp(iwe_mean_y_fxp, signed=True, n_word=64, n_frac=32)
+
+        grad_vx = iwe_mean_x_fxp * Fxp(2, signed=True, n_word=2, n_frac=0)
+        grad_vx = Fxp(grad_vx, signed=True, n_word=64, n_frac=32)
+
+        grad_vy = iwe_mean_y_fxp * Fxp(2, signed=True, n_word=2, n_frac=0)
+        grad_vy = Fxp(grad_vy, signed=True, n_word=64, n_frac=32)
+
+        return [grad_vx, grad_vy]
+
+    def calculate_cost(self, events, flow):
+        # iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
+        print("Events number:", len(events['t']))
+        eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
+        print("Events number:", len(eventsWarpedMiddle['t']))
+         # Oblicz IWE i jego pochodną dla zdarzeń po warpowaniu
+        iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
+        print("calculate_iwe_and_iwe_deriv finished!")
+        lossWarpedMiddle = self.variance_loss(iweMiddle)
+        gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
+        return lossWarpedMiddle, gradDerivMiddle
+
+    def optimize(self, events, flow0, device, maxIterations=200, lr=Fxp(2, signed=True, n_word=2, n_frac=0)):
+        flow = flow0
+
+        for i in range(maxIterations):
+            loss, grad = self.calculate_cost(events, flow)
+            # print(f"Iteration {i}, Loss: {loss}, Grad: {grad}")
+            flow = flow - lr * grad
+            # if i % 10 == 0 or i == maxIterations - 1:
+                # print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
+        return flow
+
+    def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):
+        flow = flow0.clone().to(device).double()
+        flow.requires_grad = True
+        optimizer = torch.optim.Adam([flow], lr=lr)
+
+        for i in range(maxIterations):
+            optimizer.zero_grad()
+            loss, _ = self.calculate_cost(events, flow)
+            loss.backward()
+            optimizer.step()
+            if i % 10 == 0 or i == maxIterations - 1:
+                print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
+        return flow.detach()
+
+    def display_iwe(self, image):
+        # image: 2D lista Fxp
+        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
+        image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        cv2.imshow("IWE Warped", image_np)
+        cv2.waitKey(1)
+
+    def display_iwe_roi(self, image, roi, oldROI):
+        # image: 2D lista Fxp
+        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
+        image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        x, y, w, h = roi
+        old_x, old_y, old_w, old_h = oldROI
+        imageBGR = cv2.cvtColor(image_np, cv2.COLOR_GRAY2BGR)
+        cv2.rectangle(imageBGR, (int(x), int(y)), (int(x + w), int(y + h)), (0, 0, 255), 1)
+        cv2.rectangle(imageBGR, (int(old_x), int(old_y)), (int(old_x + old_w), int(old_y + old_h)), (255, 0, 0), 1)
+        cv2.imshow("IWE Original", imageBGR)
+        cv2.waitKey(1)
+
+
+if __name__ == "__main__":
+    # Example usage
+
+    cuda_available = torch.cuda.is_available()
+    if cuda_available:
+        device = "cuda"
+    else:
+        device = "cpu"
+    print(device)
+
+    batch_size = 5000
+
+    # Translation shapes dataset
+    pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
+    pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    initialROI = (115, 29, 40, 40)  # (x, y, width, height)
+    startTime = 0
+
+    # Rotation shapes dataset
+    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\events.txt"
+    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\calib.txt"
+    # initialROI = (117, 17, 40, 40) # (x, y, width, height)
+    # startTime = 7.61
+
+    tracker = Tracker(pathEvents, pathCalib, device, batch_size, initialROI, startTime)
+    tracker.process_events()

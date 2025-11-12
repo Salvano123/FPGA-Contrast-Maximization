@@ -54,7 +54,7 @@ class Tracker:
             flow = self.optimize(eventsROI, flow, self.device, maxIterations=self.maxIterations)
 
             # Obliczamy koszt dla oryginalnych zdarzeń
-            flow_zero = [Fxp(0, signed=True, n_word=32, n_frac=32) for _ in range(self.numberParameters)]
+            flow_zero = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
             costOriginal, gradOriginal = self.calculate_cost(eventsROI, flow_zero)
 
             # Obliczamy koszt dla zdarzeń po przekształceniu flow
@@ -64,8 +64,8 @@ class Tracker:
             print(f"Cost Original: {costOriginal}, Cost Warped: {costWarped}")
 
             # Obliczamy IWE dla wyświetlenia
-            iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
-            warped_events, _ = self.warp_events(events, flow, reference=Fxp(0.5,signed=False, n_word=1, n_frac=1))
+            iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events_fxp)
+            warped_events, _ = self.warp_events(events_fxp, flow, reference=0.5)
             iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
 
             # Update ROI na podstawie flow (Fxp -> float)
