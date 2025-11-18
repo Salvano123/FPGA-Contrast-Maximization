@@ -37,6 +37,7 @@ class Tracker:
                 self.current_index,
                 self.current_index + self.batch_size
             )
+            events_diff = np.abs(np.array(events_fxp['t'], dtype=np.float64) - events_comp[:, 0]).sum()
             events_comp = torch.from_numpy(events_comp).to(dtype=torch.float32, device=torch.device(self.device))
             self.current_index += self.batch_size
             # print(f"[DEBUG] Batch {len(events)} total events")
@@ -113,6 +114,9 @@ class Tracker:
         dt = ts - tsRef
         dt = Fxp(dt, signed=True, n_word=19, n_frac=1)  # z18c0u
         dt_comp = events_comp[:, 0] - tsRef_comp  # float
+
+        dt_np = np.array(dt, dtype=np.float64)
+        dt_diff = np.abs(dt_np - dt_comp.cpu().numpy())
 
         x_warped = events['x'] - dt * flow[0]
         y_warped = events['y'] - dt * flow[1]
@@ -271,19 +275,19 @@ class Tracker:
         d_wrt_vx1_fxp = dx_pos1_fxp * dt
         d_wrt_vx2_fxp = dx_pos2_fxp * dt
         d_wrt_vx3_fxp = dx_pos3_fxp * dt
-        d_wrt_vx0_fxp = Fxp(d_wrt_vx0_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vx1_fxp = Fxp(d_wrt_vx1_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vx2_fxp = Fxp(d_wrt_vx2_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vx3_fxp = Fxp(d_wrt_vx3_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vx0_fxp = Fxp(d_wrt_vx0_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vx1_fxp = Fxp(d_wrt_vx1_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vx2_fxp = Fxp(d_wrt_vx2_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vx3_fxp = Fxp(d_wrt_vx3_fxp, signed=True, n_word=64, n_frac=32)
 
         d_wrt_vy0_fxp = dy_pos0_fxp * dt
         d_wrt_vy1_fxp = dy_pos1_fxp * dt
         d_wrt_vy2_fxp = dy_pos2_fxp * dt
         d_wrt_vy3_fxp = dy_pos3_fxp * dt
-        d_wrt_vy0_fxp = Fxp(d_wrt_vy0_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vy1_fxp = Fxp(d_wrt_vy1_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vy2_fxp = Fxp(d_wrt_vy2_fxp, signed=True, n_word=33, n_frac=32)
-        d_wrt_vy3_fxp = Fxp(d_wrt_vy3_fxp, signed=True, n_word=33, n_frac=32)
+        d_wrt_vy0_fxp = Fxp(d_wrt_vy0_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vy1_fxp = Fxp(d_wrt_vy1_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vy2_fxp = Fxp(d_wrt_vy2_fxp, signed=True, n_word=64, n_frac=32)
+        d_wrt_vy3_fxp = Fxp(d_wrt_vy3_fxp, signed=True, n_word=64, n_frac=32)
 
         w_pos0_np = np.array(w_pos0_fxp, dtype=np.float64)
         w_pos1_np = np.array(w_pos1_fxp, dtype=np.float64)
@@ -322,9 +326,9 @@ class Tracker:
         d_wrt_vy3_diff = np.abs(d_wrt_vy3_np - d_wrt_vy3_comp.cpu().numpy()).sum()
         d_wrt_vy_diff = d_wrt_vy0_diff + d_wrt_vy1_diff + d_wrt_vy2_diff + d_wrt_vy3_diff
 
-        vals = np.concatenate([w_pos0_np, w_pos1_np, w_pos2_np, w_pos3_np], axis=-1)
-        vals = vals * inds_mask
-        np.add.at(image_np, inds, vals)
+        vals_np = np.concatenate([w_pos0_np, w_pos1_np, w_pos2_np, w_pos3_np], axis=-1)
+        vals_np = vals_np * inds_mask
+        np.add.at(image_np, inds, vals_np)
         image_np = image_np.reshape((self.height, self.width))
 
         vals_comp = torch.cat([w_pos0_comp, w_pos1_comp, w_pos2_comp, w_pos3_comp], dim=-1)
@@ -332,8 +336,10 @@ class Tracker:
         image_comp.scatter_add_(0, inds_comp, vals_comp)
         image_comp = image_comp.reshape((self.height, self.width))
 
-        d_wrt_vx = np.concatenate([d_wrt_vx0_np, d_wrt_vx1_np, d_wrt_vx2_np, d_wrt_vx3_np], axis=-1)
-        d_wrt_vy = np.concatenate([d_wrt_vy0_np, d_wrt_vy1_np, d_wrt_vy2_np, d_wrt_vy3_np], axis=-1)
+        image_diff = np.abs(image_np - image_comp.cpu().numpy()).sum()
+
+        d_wrt_vx_np = np.concatenate([d_wrt_vx0_np, d_wrt_vx1_np, d_wrt_vx2_np, d_wrt_vx3_np], axis=-1)
+        d_wrt_vy_np = np.concatenate([d_wrt_vy0_np, d_wrt_vy1_np, d_wrt_vy2_np, d_wrt_vy3_np], axis=-1)
 
         d_wrt_vx_comp = torch.cat([
             d_wrt_vx0_comp,
@@ -349,17 +355,19 @@ class Tracker:
             d_wrt_vy3_comp
         ], dim=-1)
 
-        vals = np.stack([d_wrt_vx, d_wrt_vy], axis=-1)
-        vals = vals * inds_mask[:, np.newaxis]
+        vals_np = np.stack([d_wrt_vx_np, d_wrt_vy_np], axis=-1)
+        vals_np = vals_np * inds_mask[:, np.newaxis]
 
         vals_comp = torch.stack([d_wrt_vx_comp, d_wrt_vy_comp], dim=-1)
         vals_comp = vals_comp * inds_mask_comp[..., None]
 
-        np.add.at(image_deriv_np, inds, vals)
+        np.add.at(image_deriv_np, inds, vals_np)
         image_deriv_np = image_deriv_np.reshape((self.height, self.width, 2))
 
         image_deriv_comp.scatter_add_(0, inds_comp.unsqueeze(-1).expand(-1, 2), vals_comp.view(-1, 2))
         image_deriv_comp = image_deriv_comp.reshape((self.height, self.width, 2))
+
+        image_deriv_diff = np.abs(image_deriv_np - image_deriv_comp.cpu().numpy()).sum()
 
         image_fxp = Fxp(image_np, signed=False, n_word=48, n_frac=32)
         image_deriv_fxp = Fxp(image_deriv_np, signed=True, n_word=49, n_frac=32)
@@ -518,8 +526,8 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes dataset
-    pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
-    pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
+    pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 

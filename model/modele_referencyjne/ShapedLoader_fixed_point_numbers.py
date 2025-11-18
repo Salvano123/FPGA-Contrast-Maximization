@@ -36,7 +36,7 @@ class ShapeLoader:
 
     def get_events(self, idx_start, idx_end):
         # zwraca tablicę NumPy
-        return self.events[idx_start:idx_end]
+        return self.events[idx_start:idx_end].round().astype(np.float64)
 
     def get_events_fxp(self, idx_start, idx_end):
         # opcjonalnie konwertuje tylko potrzebny fragment do Fxp
