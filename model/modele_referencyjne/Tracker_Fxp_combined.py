@@ -107,11 +107,11 @@ class Tracker:
         reference_fxp = Fxp(reference, signed=False, n_word=1, n_frac=1)
 
         tsRef = minTs + tSpan * reference_fxp
-        tsRef = Fxp(tsRef, signed=True, n_word=32, n_frac=0)  # z31c0u
+        tsRef = Fxp(tsRef, signed=True, n_word=32, n_frac=1)  # z31c0u
         tsRef_comp = minTs_comp + tSpan_comp * reference  # float
 
         dt = ts - tsRef
-        dt = Fxp(dt, signed=True, n_word=19, n_frac=0)  # z18c0u
+        dt = Fxp(dt, signed=True, n_word=19, n_frac=1)  # z18c0u
         dt_comp = events_comp[:, 0] - tsRef_comp  # float
 
         x_warped = events['x'] - dt * flow[0]
@@ -133,7 +133,9 @@ class Tracker:
         if dt is None:
             dt = Fxp(np.zeros(len(events["t"])), signed=True, n_word=19, n_frac=0)
         if dt_comp is None:
-            dt_comp = np.zeros(len(events_comp), dtype=np.float64)
+            dt_comp = torch.zeros(len(events_comp), dtype=torch.float64)
+        dt_diff = np.abs(np.array(dt, dtype=np.float64) - dt_comp.cpu().numpy()).sum()
+
         # image = Fxp(np.zeros(int(self.height * self.width)), signed=False, n_word=32, n_frac=16)
         # image_deriv = Fxp(np.zeros((int(self.height * self.width), 2)), signed=True, n_word=48, n_frac=20)
         image_np = np.zeros(int(self.height * self.width), dtype=np.float64)
@@ -155,12 +157,15 @@ class Tracker:
 
         x_frac_fxp = x_fxp - x_floor_fxp
         y_frac_fxp = y_fxp - y_floor_fxp
-        x_frac_fxp = Fxp(x_frac_fxp, signed=False, n_word=32, n_frac=32)
-        y_frac_fxp = Fxp(y_frac_fxp, signed=False, n_word=32, n_frac=32)
+        x_frac_fxp = Fxp(x_frac_fxp, signed=True, n_word=33, n_frac=32)
+        y_frac_fxp = Fxp(y_frac_fxp, signed=True, n_word=33, n_frac=32)
 
         xy_frac_comp = events_comp[..., 1:3] - xy_floor_comp
         x_frac_comp = xy_frac_comp[..., 0]
         y_frac_comp = xy_frac_comp[..., 1]
+
+        x_frac_diff = np.abs(np.array(x_frac_fxp, dtype=np.float64) - x_frac_comp.cpu().numpy()).sum()
+        y_frac_diff = np.abs(np.array(y_frac_fxp, dtype=np.float64) - y_frac_comp.cpu().numpy()).sum()
 
         x_floor_comp = xy_floor_comp[..., 0]
         y_floor_comp = xy_floor_comp[..., 1]
@@ -295,6 +300,12 @@ class Tracker:
         d_wrt_vx2_comp = dx_pos2_comp * dt_comp
         d_wrt_vx3_comp = dx_pos3_comp * dt_comp
 
+        d_wrt_vx0_diff = np.abs(d_wrt_vx0_np - d_wrt_vx0_comp.cpu().numpy()).sum()
+        d_wrt_vx1_diff = np.abs(d_wrt_vx1_np - d_wrt_vx1_comp.cpu().numpy()).sum()
+        d_wrt_vx2_diff = np.abs(d_wrt_vx2_np - d_wrt_vx2_comp.cpu().numpy()).sum()
+        d_wrt_vx3_diff = np.abs(d_wrt_vx3_np - d_wrt_vx3_comp.cpu().numpy()).sum()
+        d_wrt_vx_diff = d_wrt_vx0_diff + d_wrt_vx1_diff + d_wrt_vx2_diff + d_wrt_vx3_diff
+
         d_wrt_vy0_np = np.array(d_wrt_vy0_fxp, dtype=np.float64)
         d_wrt_vy1_np = np.array(d_wrt_vy1_fxp, dtype=np.float64)
         d_wrt_vy2_np = np.array(d_wrt_vy2_fxp, dtype=np.float64)
@@ -304,6 +315,12 @@ class Tracker:
         d_wrt_vy1_comp = dy_pos1_comp * dt_comp
         d_wrt_vy2_comp = dy_pos2_comp * dt_comp
         d_wrt_vy3_comp = dy_pos3_comp * dt_comp
+
+        d_wrt_vy0_diff = np.abs(d_wrt_vy0_np - d_wrt_vy0_comp.cpu().numpy()).sum()
+        d_wrt_vy1_diff = np.abs(d_wrt_vy1_np - d_wrt_vy1_comp.cpu().numpy()).sum()
+        d_wrt_vy2_diff = np.abs(d_wrt_vy2_np - d_wrt_vy2_comp.cpu().numpy()).sum()
+        d_wrt_vy3_diff = np.abs(d_wrt_vy3_np - d_wrt_vy3_comp.cpu().numpy()).sum()
+        d_wrt_vy_diff = d_wrt_vy0_diff + d_wrt_vy1_diff + d_wrt_vy2_diff + d_wrt_vy3_diff
 
         vals = np.concatenate([w_pos0_np, w_pos1_np, w_pos2_np, w_pos3_np], axis=-1)
         vals = vals * inds_mask
