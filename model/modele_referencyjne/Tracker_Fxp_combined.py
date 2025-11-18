@@ -26,8 +26,8 @@ class Tracker:
 
     def process_events(self):
         # Get the events between the specified indices
-        flow = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
-        flow_comp = np.zeros(self.numberParameters)
+        flow = Fxp(np.zeros(self.numberParameters), signed=True, n_word=64, n_frac=32)
+        flow_comp = torch.zeros(self.numberParameters, dtype=torch.float64, device=torch.device(self.device))
         while self.current_index < self.shape_loader.num_events:
             events_fxp = self.shape_loader.get_events_fxp(
                 self.current_index,
@@ -355,6 +355,9 @@ class Tracker:
             d_wrt_vy3_comp
         ], dim=-1)
 
+        d_wrt_vx_diff = np.abs(d_wrt_vx_np - d_wrt_vx_comp.cpu().numpy()).sum()
+        d_wrt_vy_diff = np.abs(d_wrt_vy_np - d_wrt_vy_comp.cpu().numpy()).sum()
+
         vals_np = np.stack([d_wrt_vx_np, d_wrt_vy_np], axis=-1)
         vals_np = vals_np * inds_mask[:, np.newaxis]
 
@@ -369,48 +372,68 @@ class Tracker:
 
         image_deriv_diff = np.abs(image_deriv_np - image_deriv_comp.cpu().numpy()).sum()
 
-        image_fxp = Fxp(image_np, signed=False, n_word=48, n_frac=32)
-        image_deriv_fxp = Fxp(image_deriv_np, signed=True, n_word=49, n_frac=32)
+        image_fxp = Fxp(image_np, signed=True, n_word=64, n_frac=32)
+        image_deriv_fxp = Fxp(image_deriv_np, signed=True, n_word=64, n_frac=32)
+
+        image_diff_final = np.abs(np.array(image_fxp, dtype=np.float64) - image_comp.cpu().numpy()).sum()
+        image_deriv_diff_final = np.abs(np.array(image_deriv_fxp, dtype=np.float64) - image_deriv_comp.cpu().numpy()).sum()
 
         return image_fxp, image_comp, image_deriv_fxp, image_deriv_comp
 
     def variance_loss(self, iwe_fxp, iwe_comp):
 
+        iwe_diff = np.abs(np.array(iwe_fxp, dtype=np.float64) - iwe_comp.cpu().numpy()).sum()
+
         iwe_mean_fxp = iwe_fxp.mean()
         iwe_mean_comp = iwe_comp.mean()
+
+        iwe_mean_diff = np.abs(np.array(iwe_mean_fxp, dtype=np.float64) - iwe_mean_comp.cpu().numpy()).sum()
 
         N = Fxp(self.height * self.width, signed=False, n_word=24, n_frac=0)
         N_comp = self.height * self.width
 
-        diff_fxp = iwe_fxp - iwe_mean_fxp
-        diff_fxp = Fxp(diff_fxp, signed=True, n_word=65, n_frac=32)
+        diff_fxp_test = iwe_fxp - iwe_mean_fxp
+        diff_fxp = Fxp(diff_fxp_test, signed=True, n_word=65, n_frac=32)
 
         diff_comp = iwe_comp - iwe_mean_comp
+
+        diff_diff = np.abs(np.array(diff_fxp, dtype=np.float64) - diff_comp.cpu().numpy()).sum()
 
         squared_diff_fxp = diff_fxp * diff_fxp
         squared_diff_fxp = Fxp(squared_diff_fxp, signed=False, n_word=64, n_frac=32)
 
         squared_diff_comp = diff_comp * diff_comp
 
+        squared_diff_diff = np.abs(np.array(squared_diff_fxp, dtype=np.float64) - squared_diff_comp.cpu().numpy()).sum()
+
         variance_fxp = squared_diff_fxp.mean()
         variance_fxp = Fxp(variance_fxp, signed=False, n_word=64, n_frac=32)
 
         variance_comp = squared_diff_comp.mean()
 
+        variance_diff = np.abs(np.array(variance_fxp, dtype=np.float64) - variance_comp.cpu().numpy()).sum()
+
         return variance_fxp, variance_comp
 
     def variance_deriv(self, iwe_fxp, iwe_comp, iwe_deriv_fxp, iwe_deriv_comp):
         N = Fxp(self.height * self.width, signed=False, n_word=24, n_frac=0)
+
+        iwe_diff = np.abs(np.array(iwe_fxp, dtype=np.float64) - iwe_comp.cpu().numpy()).sum()
+        iwe_deriv_diff = np.abs(np.array(iwe_deriv_fxp, dtype=np.float64) - iwe_deriv_comp.cpu().numpy()).sum()
         
         iwe_mean_fxp = iwe_fxp.mean()
         iwe_mean_fxp = Fxp(iwe_mean_fxp, signed=False, n_word=48, n_frac=32)
 
         iwe_mean_comp = iwe_comp.mean()
 
+        iwe_mean_diff = np.abs(np.array(iwe_mean_fxp, dtype=np.float64) - iwe_mean_comp.cpu().numpy()).sum()
+
         iwe_diff_fxp = iwe_fxp - iwe_mean_fxp
         iwe_diff_fxp = Fxp(iwe_diff_fxp, signed=True, n_word=49, n_frac=32)
 
         iwe_diff_comp = iwe_comp - iwe_mean_comp
+
+        iwe_diff_diff = np.abs(np.array(iwe_diff_fxp, dtype=np.float64) - iwe_diff_comp.cpu().numpy()).sum()
 
         iwe_deriv_x_fxp = iwe_deriv_fxp[:, :, 0]
         iwe_deriv_y_fxp = iwe_deriv_fxp[:, :, 1]
@@ -423,13 +446,19 @@ class Tracker:
 
         iwe_deriv_xy_mean_comp = iwe_deriv_comp.mean(dim=(0, 1))
 
+        iwe_deriv_x_mean_diff = np.abs(np.array(iwe_deriv_x_mean_fxp, dtype=np.float64) - iwe_deriv_xy_mean_comp[0].cpu().numpy()).sum()
+        iwe_deriv_y_mean_diff = np.abs(np.array(iwe_deriv_y_mean_fxp, dtype=np.float64) - iwe_deriv_xy_mean_comp[1].cpu().numpy()).sum()
+
         iwe_deriv_x_diff_fxp = iwe_deriv_x_fxp - iwe_deriv_x_mean_fxp
-        iwe_deriv_x_diff_fxp = Fxp(iwe_deriv_x_diff_fxp, signed=True, n_word=49, n_frac=32)
+        iwe_deriv_x_diff_fxp = Fxp(iwe_deriv_x_diff_fxp, signed=True, n_word=64, n_frac=32)
 
         iwe_deriv_y_diff_fxp = iwe_deriv_y_fxp - iwe_deriv_y_mean_fxp
-        iwe_deriv_y_diff_fxp = Fxp(iwe_deriv_y_diff_fxp, signed=True, n_word=49, n_frac=32)
+        iwe_deriv_y_diff_fxp = Fxp(iwe_deriv_y_diff_fxp, signed=True, n_word=64, n_frac=32)
 
         iwe_deriv_xy_diff_comp = iwe_deriv_comp - iwe_deriv_xy_mean_comp
+
+        iwe_deriv_x_diff_diff = np.abs(np.array(iwe_deriv_x_diff_fxp, dtype=np.float64) - iwe_deriv_xy_diff_comp[..., 0].cpu().numpy()).sum()
+        iwe_deriv_y_diff_diff = np.abs(np.array(iwe_deriv_y_diff_fxp, dtype=np.float64) - iwe_deriv_xy_diff_comp[..., 1].cpu().numpy()).sum()
 
         iwe_mult_x_fxp = iwe_diff_fxp * iwe_deriv_x_diff_fxp
         iwe_mult_x_fxp = Fxp(iwe_mult_x_fxp, signed=True, n_word=64, n_frac=32)
@@ -439,6 +468,9 @@ class Tracker:
 
         iwe_mult_xy_comp = iwe_diff_comp.unsqueeze(-1) * iwe_deriv_xy_diff_comp
 
+        iwe_mult_x_diff = np.abs(np.array(iwe_mult_x_fxp, dtype=np.float64) - iwe_mult_xy_comp[..., 0].cpu().numpy()).sum()
+        iwe_mult_y_diff = np.abs(np.array(iwe_mult_y_fxp, dtype=np.float64) - iwe_mult_xy_comp[..., 1].cpu().numpy()).sum()
+
         iwe_mean_x_fxp = iwe_mult_x_fxp.mean()
         iwe_mean_x_fxp = Fxp(iwe_mean_x_fxp, signed=True, n_word=64, n_frac=32)
 
@@ -447,13 +479,19 @@ class Tracker:
 
         iwe_mean_xy_comp = iwe_mult_xy_comp.mean(dim=(0, 1))
 
-        grad_vx = iwe_mean_x_fxp * Fxp(2, signed=True, n_word=2, n_frac=0)
+        iwe_mean_x_diff = np.abs(np.array(iwe_mean_x_fxp, dtype=np.float64) - iwe_mean_xy_comp[0].cpu().numpy()).sum()
+        iwe_mean_y_diff = np.abs(np.array(iwe_mean_y_fxp, dtype=np.float64) - iwe_mean_xy_comp[1].cpu().numpy()).sum()
+
+        grad_vx = iwe_mean_x_fxp * Fxp(2, signed=True, n_word=3, n_frac=0)
         grad_vx = Fxp(grad_vx, signed=True, n_word=64, n_frac=32)
 
-        grad_vy = iwe_mean_y_fxp * Fxp(2, signed=True, n_word=2, n_frac=0)
+        grad_vy = iwe_mean_y_fxp * Fxp(2, signed=True, n_word=3, n_frac=0)
         grad_vy = Fxp(grad_vy, signed=True, n_word=64, n_frac=32)
 
         grad_vxy_comp = iwe_mean_xy_comp * 2.0
+
+        grad_vx_diff = np.abs(np.array(grad_vx, dtype=np.float64) - grad_vxy_comp[0].cpu().numpy()).sum()
+        grad_vy_diff = np.abs(np.array(grad_vy, dtype=np.float64) - grad_vxy_comp[1].cpu().numpy()).sum()
 
         return [grad_vx, grad_vy], grad_vxy_comp
 
@@ -464,19 +502,36 @@ class Tracker:
         iweMiddle_fxp, iweMiddle_comp, iweDerivMiddle_fxp, iweDerivMiddle_comp = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, eventsWarpedMiddle_comp, dt, dt_comp)
         lossWarpedMiddle_fxp, lossWarpedMiddle_comp = self.variance_loss(iweMiddle_fxp, iweMiddle_comp)
         gradDerivMiddle_fxp, gradDerivMiddle_comp = self.variance_deriv(iweMiddle_fxp, iweMiddle_comp, iweDerivMiddle_fxp, iweDerivMiddle_comp)
+        
+        lossWarpedMiddle_diff = np.abs(np.array(lossWarpedMiddle_fxp, dtype=np.float64) - lossWarpedMiddle_comp.cpu().numpy()).sum()
+        gradDerivMiddle_x_diff = np.abs(np.array(gradDerivMiddle_fxp[0], dtype=np.float64) - gradDerivMiddle_comp[0].cpu().numpy()).sum()
+        gradDerivMiddle_y_diff = np.abs(np.array(gradDerivMiddle_fxp[1], dtype=np.float64) - gradDerivMiddle_comp[1].cpu().numpy()).sum()
+        
         return lossWarpedMiddle_fxp, lossWarpedMiddle_comp, gradDerivMiddle_fxp, gradDerivMiddle_comp
 
-    def optimize(self, events, events_comp, flow0, flow_comp, maxIterations=200, lr=2):
-        flow = flow0
+    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=2):
+        flow_fxp = flow0
+        flow_comp = flow_comp0
 
         for i in range(maxIterations):
-            loss_fxp, loss_comp, grad_fxp, grad_comp = self.calculate_cost(events, events_comp, flow, flow_comp)
-            # print(f"Iteration {i}, Loss: {loss}, Grad: {grad}")
-            lf_fxp = Fxp(lr, signed=True, n_word=10, n_frac=5)
-            flow_fxp = flow_fxp - lf_fxp * grad_fxp
-            flow_comp = flow_comp - lr * grad_comp
+            loss_fxp, loss_comp, grad_fxp, grad_comp = self.calculate_cost(events, events_comp, flow_fxp, flow_comp)
+
+            loss_diff = np.abs(np.array(loss_fxp, dtype=np.float64) - loss_comp.cpu().numpy()).sum()
+            grad_x_diff = np.abs(np.array(grad_fxp[0], dtype=np.float64) - grad_comp[0].cpu().numpy()).sum()
+            grad_y_diff = np.abs(np.array(grad_fxp[1], dtype=np.float64) - grad_comp[1].cpu().numpy()).sum()
+
+            lf_fxp = Fxp(lr, signed=True, n_word=64, n_frac=32)
+            flow_fxp = flow_fxp - grad_fxp * lf_fxp
+            flow_fxp = Fxp(flow_fxp, signed=True, n_word=64, n_frac=32)
+            flow_comp = flow_comp - grad_comp * lr
+
+            flow_diff_x = np.abs(np.array(flow_fxp[0], dtype=np.float64) - flow_comp[0].cpu().numpy()).sum()
+            flow_diff_y = np.abs(np.array(flow_fxp[1], dtype=np.float64) - flow_comp[1].cpu().numpy()).sum()
+            print(f"Iteration {i}, loss_diff: {loss_diff}, Grad: ({grad_x_diff}, {grad_y_diff}), Flow diff: ({flow_diff_x}, {flow_diff_y})")
             # if i % 10 == 0 or i == maxIterations - 1:
                 # print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
+        
+        print(f"Final Flow FXP: {flow_fxp}, Final Flow COMP: {flow_comp}")
         return flow_fxp, flow_comp
 
     def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):
@@ -526,8 +581,8 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes dataset
-    pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
-    pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
+    pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
+    pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 
