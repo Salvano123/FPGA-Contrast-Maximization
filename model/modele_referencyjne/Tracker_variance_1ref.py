@@ -33,7 +33,7 @@ class Tracker:
             x, y, w, h = self.ROI
             mask = (events[:, 1] >= x) & (events[:, 1] < x + w) & (events[:, 2] >= y) & (events[:, 2] < y + h)
             eventsROI = events[mask]
-            if len(events) == 0:
+            if len(eventsROI) == 0:
                 print("No events in the ROI!")
                 return
 
@@ -48,8 +48,14 @@ class Tracker:
             iweWarpedMiddle = self.calculate_iwe(self.warp_events(events, flow, reference=0.5))
 
             # Update the ROI based on the flow
-            x += flow[0].item()
-            y += flow[1].item()
+            ts = events[:, 0]
+
+            maxTs = ts[-1]
+            minTs = ts[0]
+            tSpan = maxTs - minTs
+
+            x += flow[0].item() * tSpan
+            y += flow[1].item() * tSpan
             oldROI = self.ROI
             self.ROI = (x, y, w, h)
 
@@ -71,7 +77,9 @@ class Tracker:
         minTs = ts[0]
         tSpan = maxTs - minTs
         tsRef = minTs + tSpan * reference
-        dt = (ts - tsRef) / tSpan
+        # dt = (ts - tsRef) / tSpan
+        dt = ts - tsRef
+        print("tSpan:", tSpan)
 
         warpedEvents = events.clone()
         warpedEvents[..., 0] = dt
@@ -135,9 +143,9 @@ class Tracker:
         return loss
 
     def optimize(self, events, flow0, device, maxIterations=200):
-        flow0 = flow0 + torch.randn(self.numberParameters, dtype=torch.float64, device=device) * 0.1
+        # flow0 = flow0 + torch.randn(self.numberParameters, dtype=torch.float64, device=device) * 0.1
         flow = torch.tensor(flow0, dtype=torch.float64, device=device).requires_grad_(True)
-        optimizer = torch.optim.Adam([flow], lr=1)
+        optimizer = torch.optim.Adam([flow], lr=1/1024)
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=10)
 
         for i in range(maxIterations):
@@ -183,9 +191,15 @@ if __name__ == "__main__":
 
     batch_size = 5000
 
-    # Translation shapes dataset
-    pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-    pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    # Translation shapes 
+    # pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
+    # pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    # pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
+    # pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
+    pathEvents = "/home/vision/Datasets/Tracking/shapes_translation/eventsShort.txt"
+    pathCalib = "/home/vision/Datasets/Tracking/shapes_translation/calib.txt"
+    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
+    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 

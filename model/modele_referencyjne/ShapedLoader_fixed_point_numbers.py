@@ -1,13 +1,16 @@
 import numpy as np
 from fxpmath import Fxp
 import time
+import cv2
 
 class ShapeLoader:
-    def __init__(self, pathEvents, startTime=0.0, device="cpu"):
+    def __init__(self, pathEvents, pathCalib, startTime=0.0, device="cpu"):
         self.pathEvents = pathEvents
+        self.pathCalib = pathCalib
         self.startTime = startTime
         self.device = device
-        self.sensor_shape = (Fxp(180, False, 11, 0), Fxp(240, False, 10, 0))  # wysokość, szerokość
+        # self.sensor_shape = (Fxp(180, False, 11, 0), Fxp(240, False, 10, 0))  # wysokość, szerokość
+        self.sensor_shape = (180, 240)  # wysokość, szerokość
 
     def load_events(self):
         t_start = time.time()
@@ -33,17 +36,15 @@ class ShapeLoader:
 
     def get_events(self, idx_start, idx_end):
         # zwraca tablicę NumPy
-        return self.events[idx_start:idx_end]
+        return self.events[idx_start:idx_end].round().astype(np.float64)
 
     def get_events_fxp(self, idx_start, idx_end):
         # opcjonalnie konwertuje tylko potrzebny fragment do Fxp
         events_slice = self.get_events(idx_start, idx_end)
-        fxp_events = []
-        for t, x, y, p in events_slice:
-            fxp_events.append([
-                Fxp(t, signed=False, n_word=32, n_frac=0),
-                Fxp(x, signed=False, n_word=11, n_frac=0),
-                Fxp(y, signed=False, n_word=10, n_frac=0),
-                Fxp(p, signed=False, n_word=1, n_frac=0)
-            ])
-        return fxp_events
+        t, x, y, p = events_slice[:, 0], events_slice[:, 1], events_slice[:, 2], events_slice[:, 3]
+        t_fxp = Fxp(t, signed=False, n_word=32, n_frac=0)
+        x_fxp = Fxp(x, signed=False, n_word=10, n_frac=0)
+        y_fxp = Fxp(y, signed=False, n_word=9, n_frac=0)
+        p_fxp = Fxp(p, signed=False, n_word=1, n_frac=0)
+        events_fxp = {'t': t_fxp, 'x': x_fxp, 'y': y_fxp, 'p': p_fxp}
+        return events_fxp

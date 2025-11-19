@@ -24,7 +24,7 @@ class Tracker:
         # Start flow
         flow = torch.zeros(self.numberParameters, dtype=torch.float64, device=self.device)
         batch_num = 0
-
+        flow = torch.tensor([1.324673, -2.4512532], dtype=torch.float64, device=self.device)
         while self.current_index < self.shape_loader.num_events:
             batch_num += 1
             start_idx = self.current_index
@@ -91,8 +91,10 @@ class Tracker:
         maxTs = ts[-1]
         minTs = ts[0]
         tSpan = maxTs - minTs
+        print(tSpan)
+        self.tSpan = tSpan
         tsRef = minTs + tSpan * reference
-        dt = (ts - tsRef) / tSpan
+        dt = (ts - tsRef)/tSpan
 
         warpedEvents = events.clone()
         warpedEvents[..., 0] = dt
@@ -104,7 +106,7 @@ class Tracker:
     def calculate_iwe_and_iwe_deriv(self, events, dt = 0): # musze podać dt bo wyrzuci błąd jeśli iwe i iwe_deriv są w jednej funkcji
         image = events.new_zeros((self.height * self.width))
         image_deriv = events.new_zeros((self.height * self.width, 2))
-        floor_xy = torch.floor(events[..., 1:3] + 1e-6)
+        floor_xy = torch.floor(events[..., 1:3])
         frac_xy = events[..., 1:3] - floor_xy
         floor_xy = floor_xy.long()
         x = floor_xy[..., 0]
@@ -190,17 +192,17 @@ class Tracker:
 
         # --- Krok 4: Squared Diffs Sum ---
         # Dla debugowania, używamy pętli, aby dopasować logi z FXP
-        squared_diffs_sum = torch.tensor(0.0, dtype=torch.float64, device=iwe.device)
-        for i, val in enumerate(flattened):
-            diff = val - mean
-            sq = diff * diff
-            squared_diffs_sum = squared_diffs_sum + sq
-            if i < 5:  # Drukuj pierwsze 5 wartości
-                print(
-                    f"  [TORCH] SqSum iter {i}: diff={diff.item():.10f}, sq={sq.item():.10f}, sum={squared_diffs_sum.item():.10f}")
+        # squared_diffs_sum = torch.tensor(0.0, dtype=torch.float64, device=iwe.device)
+        # for i, val in enumerate(flattened):
+        #     diff = val - mean
+        #     sq = diff * diff
+        #     squared_diffs_sum = squared_diffs_sum + sq
+        #     # if i < 5:  # Drukuj pierwsze 5 wartości
+        #     #     print(
+        #     #         f"  [TORCH] SqSum iter {i}: diff={diff.item():.10f}, sq={sq.item():.10f}, sum={squared_diffs_sum.item():.10f}")
 
         # Oryginalna szybsza wersja:
-        # squared_diffs_sum = torch.sum((flattened - mean) ** 2)
+        squared_diffs_sum = torch.sum((flattened - mean) ** 2)
         print(f"[TORCH] Krok 4: Squared_diff_sum (final) = {squared_diffs_sum.item():.10f}")
 
         # --- Krok 5: Variance ---
@@ -211,23 +213,39 @@ class Tracker:
         return variance
 
     def variance_deriv(self, iwe, iwe_deriv):
+        print("\n--- DEBUG START: variance_deriv (TORCH) ---")
         I = iwe.view(-1)
-        dI = iwe_deriv.view(-1,2)
+        dI = iwe_deriv.view(-1, 2)
         N = I.numel()
+        print(f"[TORCH] Krok 1: N = {N}")
+
         I_mean = torch.mean(I)
+        print(f"[TORCH] Krok 2: Mean = {I_mean.item():.10f}")
+
         dI_mean = torch.mean(dI, dim=0)
+
+        print(f"[TORCH] Krok 3: dI Mean = {dI_mean}")
+        # ----------------------------------------------------------------------------------
+
         diff = (I - I_mean).unsqueeze(1)
-        grad = (2.0/N) * torch.sum(diff * (dI - dI_mean), dim=0)
+        print(diff.shape)
+
+        # --- New Debugging Print ---
+        print("\n[TORCH] Krok 4: Pierwsze 5 wartości 'diff':")
+        # Use 'min(5, N)' in case N is less than 5
+        for i in range(min(5, N)):
+            print(f"Index {i}: {diff[i].item():.10f}")
+        print("------------------------------------------")
+        # ---------------------------
+
+        grad = (2.0 / N) * torch.sum(diff * (dI - dI_mean), dim=0)
+        print(f"Debug: GRADIENTY = {grad}")
         return grad
 
     def calculate_cost(self, events, flow):
         iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events)
         eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
         iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
-        # zapis tylko pierwszego iwe_middle
-        if not self.saved_first_iwe:
-            np.save("iwe_middle_first.npy", iweMiddle.cpu().numpy())
-            self.saved_first_iwe = True
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
@@ -345,8 +363,8 @@ class Tracker:
         for i in range(maxIterations):
             loss, grad = self.calculate_cost(events, flow)
             flow = flow - lr * grad
-            if i % 10 == 0 or i == maxIterations - 1:
-                print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
+            # if i % 10 == 0 or i == maxIterations - 1:
+            print(f"Iteration {i}, Loss: {loss.item():.6f}, Flow: {flow.detach().cpu().numpy()}")
         return flow
     
     def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):

@@ -1,0 +1,826 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="tb_load_events_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="glbl" />
+            <top_module name="tb_load_events" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="210,637.284 ns"></ZoomStartTime>
+      <ZoomEndTime time="210,695.585 ns"></ZoomEndTime>
+      <Cursor1Time time="210,646.884 ns"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="190"></NameColumnWidth>
+      <ValueColumnWidth column_width="90"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="189" />
+   <wvobject fp_name="/tb_load_events/t_int" type="array">
+      <obj_property name="ElementShortName">t_int[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_int[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/x_int" type="array">
+      <obj_property name="ElementShortName">x_int[31:0]</obj_property>
+      <obj_property name="ObjectShortName">x_int[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/y_int" type="array">
+      <obj_property name="ElementShortName">y_int[31:0]</obj_property>
+      <obj_property name="ObjectShortName">y_int[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/p_int" type="array">
+      <obj_property name="ElementShortName">p_int[31:0]</obj_property>
+      <obj_property name="ObjectShortName">p_int[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/file" type="array">
+      <obj_property name="ElementShortName">file[31:0]</obj_property>
+      <obj_property name="ObjectShortName">file[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/r" type="array">
+      <obj_property name="ElementShortName">r[31:0]</obj_property>
+      <obj_property name="ObjectShortName">r[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/i" type="array">
+      <obj_property name="ElementShortName">i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">i[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/j" type="array">
+      <obj_property name="ElementShortName">j[31:0]</obj_property>
+      <obj_property name="ObjectShortName">j[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/x_array" type="array">
+      <obj_property name="ElementShortName">x_array[0:4999][10:0]</obj_property>
+      <obj_property name="ObjectShortName">x_array[0:4999][10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/y_array" type="array">
+      <obj_property name="ElementShortName">y_array[0:4999][9:0]</obj_property>
+      <obj_property name="ObjectShortName">y_array[0:4999][9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/p_array" type="array">
+      <obj_property name="ElementShortName">p_array[0:4999]</obj_property>
+      <obj_property name="ObjectShortName">p_array[0:4999]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/t_in" type="array">
+      <obj_property name="ElementShortName">t_in[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_in[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/x_in" type="array">
+      <obj_property name="ElementShortName">x_in[10:0]</obj_property>
+      <obj_property name="ObjectShortName">x_in[10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/y_in" type="array">
+      <obj_property name="ElementShortName">y_in[9:0]</obj_property>
+      <obj_property name="ObjectShortName">y_in[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/p_in" type="logic">
+      <obj_property name="ElementShortName">p_in</obj_property>
+      <obj_property name="ObjectShortName">p_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/BATCH_SIZE" type="array">
+      <obj_property name="ElementShortName">BATCH_SIZE[31:0]</obj_property>
+      <obj_property name="ObjectShortName">BATCH_SIZE[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/ROI_X" type="array">
+      <obj_property name="ElementShortName">ROI_X[10:0]</obj_property>
+      <obj_property name="ObjectShortName">ROI_X[10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/ROI_Y" type="array">
+      <obj_property name="ElementShortName">ROI_Y[9:0]</obj_property>
+      <obj_property name="ObjectShortName">ROI_Y[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/ROI_W" type="array">
+      <obj_property name="ElementShortName">ROI_W[10:0]</obj_property>
+      <obj_property name="ObjectShortName">ROI_W[10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/ROI_H" type="array">
+      <obj_property name="ElementShortName">ROI_H[9:0]</obj_property>
+      <obj_property name="ObjectShortName">ROI_H[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/t_out" type="array">
+      <obj_property name="ElementShortName">t_out[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_out[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/x_out" type="array">
+      <obj_property name="ElementShortName">x_out[10:0]</obj_property>
+      <obj_property name="ObjectShortName">x_out[10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/y_out" type="array">
+      <obj_property name="ElementShortName">y_out[9:0]</obj_property>
+      <obj_property name="ObjectShortName">y_out[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/reading" type="logic">
+      <obj_property name="ElementShortName">reading</obj_property>
+      <obj_property name="ObjectShortName">reading</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/read_mode" type="logic">
+      <obj_property name="ElementShortName">read_mode</obj_property>
+      <obj_property name="ObjectShortName">read_mode</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/addr_read" type="array">
+      <obj_property name="ElementShortName">addr_read[12:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_read[12:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/start_read" type="logic">
+      <obj_property name="ElementShortName">start_read</obj_property>
+      <obj_property name="ObjectShortName">start_read</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/douta" type="array">
+      <obj_property name="ElementShortName">douta[53:0]</obj_property>
+      <obj_property name="ObjectShortName">douta[53:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/stored_events" type="array">
+      <obj_property name="ElementShortName">stored_events[31:0]</obj_property>
+      <obj_property name="ObjectShortName">stored_events[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/bram_inst/clka" type="logic">
+      <obj_property name="ElementShortName">clka</obj_property>
+      <obj_property name="ObjectShortName">clka</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/bram_inst/wea" type="array">
+      <obj_property name="ElementShortName">wea[0:0]</obj_property>
+      <obj_property name="ObjectShortName">wea[0:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/bram_inst/addra" type="array">
+      <obj_property name="ElementShortName">addra[12:0]</obj_property>
+      <obj_property name="ObjectShortName">addra[12:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/bram_inst/dina" type="array">
+      <obj_property name="ElementShortName">dina[53:0]</obj_property>
+      <obj_property name="ObjectShortName">dina[53:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/bram_inst/douta" type="array">
+      <obj_property name="ElementShortName">douta[53:0]</obj_property>
+      <obj_property name="ObjectShortName">douta[53:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/read_roi_events/valid_out" type="logic">
+      <obj_property name="ElementShortName">valid_out</obj_property>
+      <obj_property name="ObjectShortName">valid_out</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/minTs" type="array">
+      <obj_property name="ElementShortName">minTs[31:0]</obj_property>
+      <obj_property name="ObjectShortName">minTs[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/maxTs" type="array">
+      <obj_property name="ElementShortName">maxTs[31:0]</obj_property>
+      <obj_property name="ObjectShortName">maxTs[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/tSpan" type="array">
+      <obj_property name="ElementShortName">tSpan[31:0]</obj_property>
+      <obj_property name="ObjectShortName">tSpan[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tsRef" type="array">
+      <obj_property name="ElementShortName">tsRef[31:0]</obj_property>
+      <obj_property name="ObjectShortName">tsRef[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/minTs_q1" type="array">
+      <obj_property name="ElementShortName">minTs_q1[31:0]</obj_property>
+      <obj_property name="ObjectShortName">minTs_q1[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/tSpan_half" type="array">
+      <obj_property name="ElementShortName">tSpan_half[31:0]</obj_property>
+      <obj_property name="ObjectShortName">tSpan_half[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tSpan_inv" type="array">
+      <obj_property name="ElementShortName">tSpan_inv[31:0]</obj_property>
+      <obj_property name="ObjectShortName">tSpan_inv[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/read_en" type="logic">
+      <obj_property name="ElementShortName">read_en</obj_property>
+      <obj_property name="ObjectShortName">read_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/calc_ended" type="logic">
+      <obj_property name="ElementShortName">calc_ended</obj_property>
+      <obj_property name="ObjectShortName">calc_ended</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/dividing_result" type="array">
+      <obj_property name="ElementShortName">dividing_result[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dividing_result[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/tSpan_divider/s_axis_divisor_tdata" type="array">
+      <obj_property name="ElementShortName">s_axis_divisor_tdata[31:0]</obj_property>
+      <obj_property name="ObjectShortName">s_axis_divisor_tdata[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/tspan_inv_and_tsref/tSpan_divider/m_axis_dout_tdata" type="array">
+      <obj_property name="ElementShortName">m_axis_dout_tdata[39:0]</obj_property>
+      <obj_property name="ObjectShortName">m_axis_dout_tdata[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/t" type="array">
+      <obj_property name="ElementShortName">t[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/tsRef" type="array">
+      <obj_property name="ElementShortName">tsRef[31:0]</obj_property>
+      <obj_property name="ObjectShortName">tsRef[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/t_tsref_diff" type="array">
+      <obj_property name="ElementShortName">t_tsref_diff[32:0]</obj_property>
+      <obj_property name="ObjectShortName">t_tsref_diff[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/dt_reduced" type="array">
+      <obj_property name="ElementShortName">dt_reduced[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dt_reduced[32:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/r_t_tsref_diff" type="array">
+      <obj_property name="ElementShortName">r_t_tsref_diff[32:0]</obj_property>
+      <obj_property name="ObjectShortName">r_t_tsref_diff[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/x_shift" type="array">
+      <obj_property name="ElementShortName">x_shift[39:0]</obj_property>
+      <obj_property name="ObjectShortName">x_shift[39:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/y_shift" type="array">
+      <obj_property name="ElementShortName">y_shift[39:0]</obj_property>
+      <obj_property name="ObjectShortName">y_shift[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/r_x_shift" type="array">
+      <obj_property name="ElementShortName">r_x_shift[43:0]</obj_property>
+      <obj_property name="ObjectShortName">r_x_shift[43:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/warping_events/r_y_shift" type="array">
+      <obj_property name="ElementShortName">r_y_shift[42:0]</obj_property>
+      <obj_property name="ObjectShortName">r_y_shift[42:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/w0" type="array">
+      <obj_property name="ElementShortName">w0[32:0]</obj_property>
+      <obj_property name="ObjectShortName">w0[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/w1" type="array">
+      <obj_property name="ElementShortName">w1[32:0]</obj_property>
+      <obj_property name="ObjectShortName">w1[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/w2" type="array">
+      <obj_property name="ElementShortName">w2[32:0]</obj_property>
+      <obj_property name="ObjectShortName">w2[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/w3" type="array">
+      <obj_property name="ElementShortName">w3[32:0]</obj_property>
+      <obj_property name="ObjectShortName">w3[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dx0" type="array">
+      <obj_property name="ElementShortName">dx0[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dx0[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dx1" type="array">
+      <obj_property name="ElementShortName">dx1[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dx1[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dx2" type="array">
+      <obj_property name="ElementShortName">dx2[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dx2[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dx3" type="array">
+      <obj_property name="ElementShortName">dx3[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dx3[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dy0" type="array">
+      <obj_property name="ElementShortName">dy0[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dy0[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dy1" type="array">
+      <obj_property name="ElementShortName">dy1[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dy1[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dy2" type="array">
+      <obj_property name="ElementShortName">dy2[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dy2[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/dy3" type="array">
+      <obj_property name="ElementShortName">dy3[32:0]</obj_property>
+      <obj_property name="ObjectShortName">dy3[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/x_warped_int" type="array">
+      <obj_property name="ElementShortName">x_warped_int[10:0]</obj_property>
+      <obj_property name="ObjectShortName">x_warped_int[10:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/y_warped_int" type="array">
+      <obj_property name="ElementShortName">y_warped_int[9:0]</obj_property>
+      <obj_property name="ObjectShortName">y_warped_int[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/addr_b0" type="array">
+      <obj_property name="ElementShortName">addr_b0[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_b0[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/addr_b1" type="array">
+      <obj_property name="ElementShortName">addr_b1[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_b1[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/addr_b2" type="array">
+      <obj_property name="ElementShortName">addr_b2[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_b2[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/addr_b3" type="array">
+      <obj_property name="ElementShortName">addr_b3[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_b3[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_w_b0" type="array">
+      <obj_property name="ElementShortName">din_w_b0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w_b0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_w_b1" type="array">
+      <obj_property name="ElementShortName">din_w_b1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w_b1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_w_b2" type="array">
+      <obj_property name="ElementShortName">din_w_b2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w_b2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_w_b3" type="array">
+      <obj_property name="ElementShortName">din_w_b3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w_b3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dx_b0" type="array">
+      <obj_property name="ElementShortName">din_dx_b0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx_b0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dx_b1" type="array">
+      <obj_property name="ElementShortName">din_dx_b1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx_b1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dx_b2" type="array">
+      <obj_property name="ElementShortName">din_dx_b2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx_b2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dx_b3" type="array">
+      <obj_property name="ElementShortName">din_dx_b3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx_b3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dy_b0" type="array">
+      <obj_property name="ElementShortName">din_dy_b0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy_b0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dy_b1" type="array">
+      <obj_property name="ElementShortName">din_dy_b1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy_b1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dy_b2" type="array">
+      <obj_property name="ElementShortName">din_dy_b2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy_b2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/din_dy_b3" type="array">
+      <obj_property name="ElementShortName">din_dy_b3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy_b3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w1/bram_inst/inst/\native_mem_module.blk_mem_gen_v8_4_5_inst /memory" type="array">
+      <obj_property name="ElementShortName">memory[0:1023][39:0]</obj_property>
+      <obj_property name="ObjectShortName">memory[0:1023][39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w3/bram_inst/inst/\native_mem_module.blk_mem_gen_v8_4_5_inst /memory" type="array">
+      <obj_property name="ElementShortName">memory[0:1023][39:0]</obj_property>
+      <obj_property name="ObjectShortName">memory[0:1023][39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/bram_inst/inst/\native_mem_module.blk_mem_gen_v8_4_5_inst /memory" type="array">
+      <obj_property name="ElementShortName">memory[0:1023][39:0]</obj_property>
+      <obj_property name="ObjectShortName">memory[0:1023][39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_dx2/bram_inst/inst/\native_mem_module.blk_mem_gen_v8_4_5_inst /memory" type="array">
+      <obj_property name="ElementShortName">memory[0:1023][39:0]</obj_property>
+      <obj_property name="ObjectShortName">memory[0:1023][39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/addr_in" type="array">
+      <obj_property name="ElementShortName">addr_in[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_in[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/value_in" type="array">
+      <obj_property name="ElementShortName">value_in[39:0]</obj_property>
+      <obj_property name="ObjectShortName">value_in[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_read_addr" type="array">
+      <obj_property name="ElementShortName">s_read_addr[9:0]</obj_property>
+      <obj_property name="ObjectShortName">s_read_addr[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_read_data_op" type="array">
+      <obj_property name="ElementShortName">s_read_data_op[39:0]</obj_property>
+      <obj_property name="ObjectShortName">s_read_data_op[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_read_valid" type="logic">
+      <obj_property name="ElementShortName">s_read_valid</obj_property>
+      <obj_property name="ObjectShortName">s_read_valid</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_calc_addr" type="array">
+      <obj_property name="ElementShortName">s_calc_addr[9:0]</obj_property>
+      <obj_property name="ObjectShortName">s_calc_addr[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_calc_result" type="array">
+      <obj_property name="ElementShortName">s_calc_result[39:0]</obj_property>
+      <obj_property name="ObjectShortName">s_calc_result[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_calc_valid" type="logic">
+      <obj_property name="ElementShortName">s_calc_valid</obj_property>
+      <obj_property name="ObjectShortName">s_calc_valid</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_write_addr" type="array">
+      <obj_property name="ElementShortName">s_write_addr[9:0]</obj_property>
+      <obj_property name="ObjectShortName">s_write_addr[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_write_result" type="array">
+      <obj_property name="ElementShortName">s_write_result[39:0]</obj_property>
+      <obj_property name="ObjectShortName">s_write_result[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/s_write_valid" type="logic">
+      <obj_property name="ElementShortName">s_write_valid</obj_property>
+      <obj_property name="ObjectShortName">s_write_valid</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/done_accumulation" type="logic">
+      <obj_property name="ElementShortName">done_accumulation</obj_property>
+      <obj_property name="ObjectShortName">done_accumulation</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/r_valid_in" type="logic">
+      <obj_property name="ElementShortName">r_valid_in</obj_property>
+      <obj_property name="ObjectShortName">r_valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_enb_bram" type="logic">
+      <obj_property name="ElementShortName">acc_enb_bram</obj_property>
+      <obj_property name="ObjectShortName">acc_enb_bram</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_addrb_bram" type="array">
+      <obj_property name="ElementShortName">acc_addrb_bram[9:0]</obj_property>
+      <obj_property name="ObjectShortName">acc_addrb_bram[9:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_dout_w0" type="array">
+      <obj_property name="ElementShortName">acc_dout_w0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">acc_dout_w0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_dout_w1" type="array">
+      <obj_property name="ElementShortName">acc_dout_w1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">acc_dout_w1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_dout_w2" type="array">
+      <obj_property name="ElementShortName">acc_dout_w2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">acc_dout_w2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/acc_dout_w3" type="array">
+      <obj_property name="ElementShortName">acc_dout_w3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">acc_dout_w3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_w0" type="array">
+      <obj_property name="ElementShortName">din_w0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_w1" type="array">
+      <obj_property name="ElementShortName">din_w1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_w2" type="array">
+      <obj_property name="ElementShortName">din_w2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_w3" type="array">
+      <obj_property name="ElementShortName">din_w3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_w3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dx0" type="array">
+      <obj_property name="ElementShortName">din_dx0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dx1" type="array">
+      <obj_property name="ElementShortName">din_dx1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dx2" type="array">
+      <obj_property name="ElementShortName">din_dx2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dx3" type="array">
+      <obj_property name="ElementShortName">din_dx3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dx3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dy0" type="array">
+      <obj_property name="ElementShortName">din_dy0[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy0[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dy1" type="array">
+      <obj_property name="ElementShortName">din_dy1[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy1[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dy2" type="array">
+      <obj_property name="ElementShortName">din_dy2[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy2[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/din_dy3" type="array">
+      <obj_property name="ElementShortName">din_dy3[39:0]</obj_property>
+      <obj_property name="ObjectShortName">din_dy3[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/addrb_out" type="array">
+      <obj_property name="ElementShortName">addrb_out[9:0]</obj_property>
+      <obj_property name="ObjectShortName">addrb_out[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/iwe_mean" type="array">
+      <obj_property name="ElementShortName">iwe_mean[39:0]</obj_property>
+      <obj_property name="ObjectShortName">iwe_mean[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_0_diff" type="array">
+      <obj_property name="ElementShortName">bank_0_diff[39:0]</obj_property>
+      <obj_property name="ObjectShortName">bank_0_diff[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_1_diff" type="array">
+      <obj_property name="ElementShortName">bank_1_diff[39:0]</obj_property>
+      <obj_property name="ObjectShortName">bank_1_diff[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_2_diff" type="array">
+      <obj_property name="ElementShortName">bank_2_diff[39:0]</obj_property>
+      <obj_property name="ObjectShortName">bank_2_diff[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_3_diff" type="array">
+      <obj_property name="ElementShortName">bank_3_diff[39:0]</obj_property>
+      <obj_property name="ObjectShortName">bank_3_diff[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dx0_del" type="array">
+      <obj_property name="ElementShortName">dx0_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dx0_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dx1_del" type="array">
+      <obj_property name="ElementShortName">dx1_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dx1_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dx2_del" type="array">
+      <obj_property name="ElementShortName">dx2_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dx2_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dx3_del" type="array">
+      <obj_property name="ElementShortName">dx3_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dx3_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dy0_del" type="array">
+      <obj_property name="ElementShortName">dy0_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dy0_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dy1_del" type="array">
+      <obj_property name="ElementShortName">dy1_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dy1_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dy2_del" type="array">
+      <obj_property name="ElementShortName">dy2_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dy2_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/dy3_del" type="array">
+      <obj_property name="ElementShortName">dy3_del[39:0]</obj_property>
+      <obj_property name="ObjectShortName">dy3_del[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w0_mult_dx0" type="array">
+      <obj_property name="ElementShortName">w0_mult_dx0[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w0_mult_dx0[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_0_mult_dx/CLK" type="logic">
+      <obj_property name="ElementShortName">CLK</obj_property>
+      <obj_property name="ObjectShortName">CLK</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_0_mult_dx/A" type="array">
+      <obj_property name="ElementShortName">A[39:0]</obj_property>
+      <obj_property name="ObjectShortName">A[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_0_mult_dx/B" type="array">
+      <obj_property name="ElementShortName">B[39:0]</obj_property>
+      <obj_property name="ObjectShortName">B[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/bank_0_mult_dx/P" type="array">
+      <obj_property name="ElementShortName">P[79:0]</obj_property>
+      <obj_property name="ObjectShortName">P[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w1_mult_dx1" type="array">
+      <obj_property name="ElementShortName">w1_mult_dx1[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w1_mult_dx1[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w2_mult_dx2" type="array">
+      <obj_property name="ElementShortName">w2_mult_dx2[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w2_mult_dx2[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w3_mult_dx3" type="array">
+      <obj_property name="ElementShortName">w3_mult_dx3[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w3_mult_dx3[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w0_mult_dy0" type="array">
+      <obj_property name="ElementShortName">w0_mult_dy0[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w0_mult_dy0[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w1_mult_dy1" type="array">
+      <obj_property name="ElementShortName">w1_mult_dy1[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w1_mult_dy1[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w2_mult_dy2" type="array">
+      <obj_property name="ElementShortName">w2_mult_dy2[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w2_mult_dy2[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w3_mult_dy3" type="array">
+      <obj_property name="ElementShortName">w3_mult_dy3[79:0]</obj_property>
+      <obj_property name="ObjectShortName">w3_mult_dy3[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w0_mult_dx0_reduced" type="array">
+      <obj_property name="ElementShortName">w0_mult_dx0_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w0_mult_dx0_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w1_mult_dx1_reduced" type="array">
+      <obj_property name="ElementShortName">w1_mult_dx1_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w1_mult_dx1_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w2_mult_dx2_reduced" type="array">
+      <obj_property name="ElementShortName">w2_mult_dx2_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w2_mult_dx2_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w3_mult_dx3_reduced" type="array">
+      <obj_property name="ElementShortName">w3_mult_dx3_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w3_mult_dx3_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w0_mult_dy0_reduced" type="array">
+      <obj_property name="ElementShortName">w0_mult_dy0_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w0_mult_dy0_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w1_mult_dy1_reduced" type="array">
+      <obj_property name="ElementShortName">w1_mult_dy1_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w1_mult_dy1_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w2_mult_dy2_reduced" type="array">
+      <obj_property name="ElementShortName">w2_mult_dy2_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w2_mult_dy2_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/w3_mult_dy3_reduced" type="array">
+      <obj_property name="ElementShortName">w3_mult_dy3_reduced[39:0]</obj_property>
+      <obj_property name="ObjectShortName">w3_mult_dy3_reduced[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/r_reading" type="logic">
+      <obj_property name="ElementShortName">r_reading</obj_property>
+      <obj_property name="ObjectShortName">r_reading</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w0_dx" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w0_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w0_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w1_dx" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w1_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w1_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w2_dx" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w2_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w2_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w3_dx" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w3_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w3_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w0_dy" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w0_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w0_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w1_dy" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w1_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w1_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w2_dy" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w2_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w2_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/accumulated_sum_w3_dy" type="array">
+      <obj_property name="ElementShortName">accumulated_sum_w3_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">accumulated_sum_w3_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/r_reading_to_accumulate_sum_1" type="logic">
+      <obj_property name="ElementShortName">r_reading_to_accumulate_sum_1</obj_property>
+      <obj_property name="ObjectShortName">r_reading_to_accumulate_sum_1</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sub_sum_bank0_bank1_dx" type="array">
+      <obj_property name="ElementShortName">sub_sum_bank0_bank1_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sub_sum_bank0_bank1_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sub_sum_bank2_bank3_dx" type="array">
+      <obj_property name="ElementShortName">sub_sum_bank2_bank3_dx[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sub_sum_bank2_bank3_dx[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sub_sum_bank0_bank1_dy" type="array">
+      <obj_property name="ElementShortName">sub_sum_bank0_bank1_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sub_sum_bank0_bank1_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sub_sum_bank2_bank3_dy" type="array">
+      <obj_property name="ElementShortName">sub_sum_bank2_bank3_dy[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sub_sum_bank2_bank3_dy[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sum_grad_x" type="array">
+      <obj_property name="ElementShortName">sum_grad_x[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sum_grad_x[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/sum_grad_y" type="array">
+      <obj_property name="ElementShortName">sum_grad_y[47:0]</obj_property>
+      <obj_property name="ObjectShortName">sum_grad_y[47:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/grad_x_full" type="array">
+      <obj_property name="ElementShortName">grad_x_full[79:0]</obj_property>
+      <obj_property name="ObjectShortName">grad_x_full[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/grad_y_full" type="array">
+      <obj_property name="ElementShortName">grad_y_full[79:0]</obj_property>
+      <obj_property name="ObjectShortName">grad_y_full[79:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/grad_x" type="array">
+      <obj_property name="ElementShortName">grad_x[39:0]</obj_property>
+      <obj_property name="ObjectShortName">grad_x[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/grad_y" type="array">
+      <obj_property name="ElementShortName">grad_y[39:0]</obj_property>
+      <obj_property name="ObjectShortName">grad_y[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/fsm_done" type="logic">
+      <obj_property name="ElementShortName">fsm_done</obj_property>
+      <obj_property name="ObjectShortName">fsm_done</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/enb_out" type="logic">
+      <obj_property name="ElementShortName">enb_out</obj_property>
+      <obj_property name="ObjectShortName">enb_out</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/gradient_calculator/reading" type="logic">
+      <obj_property name="ElementShortName">reading</obj_property>
+      <obj_property name="ObjectShortName">reading</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/flow_calculator/vx_new" type="array">
+      <obj_property name="ElementShortName">vx_new[31:0]</obj_property>
+      <obj_property name="ObjectShortName">vx_new[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/flow_calculator/vy_new" type="array">
+      <obj_property name="ElementShortName">vy_new[31:0]</obj_property>
+      <obj_property name="ObjectShortName">vy_new[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/flow_calculator/LR" type="array">
+      <obj_property name="ElementShortName">LR[3:0]</obj_property>
+      <obj_property name="ObjectShortName">LR[3:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/flow_valid" type="logic">
+      <obj_property name="ElementShortName">flow_valid</obj_property>
+      <obj_property name="ObjectShortName">flow_valid</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/vx" type="array">
+      <obj_property name="ElementShortName">vx[31:0]</obj_property>
+      <obj_property name="ObjectShortName">vx[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/vy" type="array">
+      <obj_property name="ElementShortName">vy[31:0]</obj_property>
+      <obj_property name="ObjectShortName">vy[31:0]</obj_property>
+   </wvobject>
+</wave_config>
