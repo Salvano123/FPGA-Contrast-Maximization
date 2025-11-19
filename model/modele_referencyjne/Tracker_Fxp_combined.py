@@ -125,6 +125,9 @@ class Tracker:
         x_warped_comp = events_comp[:, 1] - dt_comp * flow_comp[0]
         y_warped_comp = events_comp[:, 2] - dt_comp * flow_comp[1]
 
+        x_warped_diff = np.abs(np.array(x_warped, dtype=np.float64) - x_warped_comp.cpu().numpy()).sum()
+        y_warped_diff = np.abs(np.array(y_warped, dtype=np.float64) - y_warped_comp.cpu().numpy()).sum()
+
         warpedEvents = {"t": dt, "x": x_warped, "y": y_warped, "p": events['p']}
         warpedEvents_comp = events_comp.clone()
         warpedEvents_comp[..., 0] = dt_comp
@@ -509,7 +512,7 @@ class Tracker:
         
         return lossWarpedMiddle_fxp, lossWarpedMiddle_comp, gradDerivMiddle_fxp, gradDerivMiddle_comp
 
-    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=2):
+    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=1/(2**20)):
         flow_fxp = flow0
         flow_comp = flow_comp0
 
@@ -528,10 +531,14 @@ class Tracker:
             flow_diff_x = np.abs(np.array(flow_fxp[0], dtype=np.float64) - flow_comp[0].cpu().numpy()).sum()
             flow_diff_y = np.abs(np.array(flow_fxp[1], dtype=np.float64) - flow_comp[1].cpu().numpy()).sum()
             print(f"Iteration {i}, loss_diff: {loss_diff}, Grad: ({grad_x_diff}, {grad_y_diff}), Flow diff: ({flow_diff_x}, {flow_diff_y})")
+            print(f"Relative")
             # if i % 10 == 0 or i == maxIterations - 1:
                 # print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
         
+        flow_comp_cpu = flow_comp.cpu().numpy()
+        
         print(f"Final Flow FXP: {flow_fxp}, Final Flow COMP: {flow_comp}")
+        print(f"Relative difference: x: {np.abs(np.array(flow_fxp[0], dtype=np.float64) - flow_comp_cpu[0]).sum()}, y: {np.abs(np.array(flow_fxp[1], dtype=np.float64) - flow_comp_cpu[1]).sum()}")
         return flow_fxp, flow_comp
 
     def optimize_torch(self, events, flow0, device, maxIterations=200, lr=5):
