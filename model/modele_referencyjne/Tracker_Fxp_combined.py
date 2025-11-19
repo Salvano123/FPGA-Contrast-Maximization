@@ -512,7 +512,7 @@ class Tracker:
         
         return lossWarpedMiddle_fxp, lossWarpedMiddle_comp, gradDerivMiddle_fxp, gradDerivMiddle_comp
 
-    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=1/(2**20)):
+    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=1/(2**24)):
         flow_fxp = flow0
         flow_comp = flow_comp0
 
@@ -531,7 +531,6 @@ class Tracker:
             flow_diff_x = np.abs(np.array(flow_fxp[0], dtype=np.float64) - flow_comp[0].cpu().numpy()).sum()
             flow_diff_y = np.abs(np.array(flow_fxp[1], dtype=np.float64) - flow_comp[1].cpu().numpy()).sum()
             print(f"Iteration {i}, loss_diff: {loss_diff}, Grad: ({grad_x_diff}, {grad_y_diff}), Flow diff: ({flow_diff_x}, {flow_diff_y})")
-            print(f"Relative")
             # if i % 10 == 0 or i == maxIterations - 1:
                 # print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
         
@@ -588,8 +587,10 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes dataset
-    pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
-    pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    # pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
+    # pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
+    pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 
