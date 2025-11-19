@@ -174,20 +174,20 @@ class Tracker:
         return torch.squeeze(image), torch.squeeze(image_deriv)
 
     def variance_loss(self, iwe):
-        print("\n--- DEBUG START: variance_loss (TORCH) ---")
+        # print("\n--- DEBUG START: variance_loss (TORCH) ---")
         flattened = iwe.view(-1)
 
         # --- Krok 1: N ---
         n = flattened.numel()
-        print(f"[TORCH] Krok 1: N = {n}")
+        # print(f"[TORCH] Krok 1: N = {n}")
 
         # --- Krok 2: Total ---
         total = torch.sum(flattened)
-        print(f"[TORCH] Krok 2: Total (final) = {total.item():.10f}")
+        # print(f"[TORCH] Krok 2: Total (final) = {total.item():.10f}")
 
         # --- Krok 3: Mean ---
         mean = total / n
-        print(f"[TORCH] Krok 3: Mean = {mean.item():.10f}")
+        # print(f"[TORCH] Krok 3: Mean = {mean.item():.10f}")
 
         # --- Krok 4: Squared Diffs Sum ---
         # Dla debugowania, używamy pętli, aby dopasować logi z FXP
@@ -196,18 +196,18 @@ class Tracker:
             diff = val - mean
             sq = diff * diff
             squared_diffs_sum = squared_diffs_sum + sq
-            if i < 5:  # Drukuj pierwsze 5 wartości
-                print(
-                    f"  [TORCH] SqSum iter {i}: diff={diff.item():.10f}, sq={sq.item():.10f}, sum={squared_diffs_sum.item():.10f}")
+            # if i < 5:  # Drukuj pierwsze 5 wartości
+            #     print(
+            #         f"  [TORCH] SqSum iter {i}: diff={diff.item():.10f}, sq={sq.item():.10f}, sum={squared_diffs_sum.item():.10f}")
 
         # Oryginalna szybsza wersja:
         # squared_diffs_sum = torch.sum((flattened - mean) ** 2)
-        print(f"[TORCH] Krok 4: Squared_diff_sum (final) = {squared_diffs_sum.item():.10f}")
+        # print(f"[TORCH] Krok 4: Squared_diff_sum (final) = {squared_diffs_sum.item():.10f}")
 
         # --- Krok 5: Variance ---
         variance = squared_diffs_sum / n
-        print(f"[TORCH] Krok 5: Variance = {variance.item():.10f}")
-        print("--- DEBUG KONIEC: variance_loss (TORCH) ---\n")
+        # print(f"[TORCH] Krok 5: Variance = {variance.item():.10f}")
+        # print("--- DEBUG KONIEC: variance_loss (TORCH) ---\n")
 
         return variance
 
@@ -226,9 +226,9 @@ class Tracker:
         eventsWarpedMiddle, dt = self.warp_events(events, flow, reference=0.5)
         iweMiddle, iweDerivMiddle = self.calculate_iwe_and_iwe_deriv(eventsWarpedMiddle, dt)
         # zapis tylko pierwszego iwe_middle
-        if not self.saved_first_iwe:
-            np.save("iwe_middle_first.npy", iweMiddle.cpu().numpy())
-            self.saved_first_iwe = True
+        # if not self.saved_first_iwe:
+            # np.save("iwe_middle_first.npy", iweMiddle.cpu().numpy())
+            # self.saved_first_iwe = True
         lossWarpedMiddle = self.variance_loss(iweMiddle)
         gradDerivMiddle = self.variance_deriv(iweMiddle, iweDerivMiddle)
         return lossWarpedMiddle, gradDerivMiddle
@@ -396,8 +396,10 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes dataset
-    pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-    pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
+    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    pathEvents = "/home/vision/Datasets/Tracking/shapes_translation/eventsShort.txt"
+    pathCalib = "/home/vision/Datasets/Tracking/shapes_translation/calib.txt"
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 

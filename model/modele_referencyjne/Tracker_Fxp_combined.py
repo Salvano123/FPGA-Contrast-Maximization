@@ -18,7 +18,8 @@ class Tracker:
         self.current_index = 0
         self.device = device
         self.batch_size = batch_size
-        self.ROI = initialROI
+        self.ROI_comp = initialROI
+        self.ROI_fxp = Fxp(initialROI, signed=True, n_word=64, n_frac=32)
         self.numberParameters = 2  # vx, vy
         self.maxIterations = 200
         self.blurSigma = 0
@@ -26,7 +27,7 @@ class Tracker:
 
     def process_events(self):
         # Get the events between the specified indices
-        flow = Fxp(np.zeros(self.numberParameters), signed=True, n_word=64, n_frac=32)
+        flow_fxp = Fxp(np.zeros(self.numberParameters), signed=True, n_word=64, n_frac=32)
         flow_comp = torch.zeros(self.numberParameters, dtype=torch.float64, device=torch.device(self.device))
         while self.current_index < self.shape_loader.num_events:
             events_fxp = self.shape_loader.get_events_fxp(
@@ -38,56 +39,87 @@ class Tracker:
                 self.current_index + self.batch_size
             )
             events_diff = np.abs(np.array(events_fxp['t'], dtype=np.float64) - events_comp[:, 0]).sum()
-            events_comp = torch.from_numpy(events_comp).to(dtype=torch.float32, device=torch.device(self.device))
+            events_comp = torch.from_numpy(events_comp).to(dtype=torch.float64, device=torch.device(self.device))
             self.current_index += self.batch_size
             # print(f"[DEBUG] Batch {len(events)} total events")
 
             # Select events within the ROI
-            x, y, w, h = self.ROI
-            mask_x = (events_fxp['x'] >= x) & (events_fxp['x'] < x + w)
-            mask_y = (events_fxp['y'] >= y) & (events_fxp['y'] < y + h)
-            eventsROI = {
-                't': events_fxp['t'][mask_x & mask_y],
-                'x': events_fxp['x'][mask_x & mask_y],
-                'y': events_fxp['y'][mask_x & mask_y],
-                'p': events_fxp['p'][mask_x & mask_y]
-            }
+            x_comp, y_comp, w, h = self.ROI_comp
+            x_fxp, y_fxp, w_fxp, h_fxp = self.ROI_fxp
+            
+            mask_x_fxp = (events_fxp['x'] >= x_fxp) & (events_fxp['x'] < x_fxp + w)
+            mask_y_fxp = (events_fxp['y'] >= y_fxp) & (events_fxp['y'] < y_fxp + h)
 
-            mask_x_comp = (events_comp[:, 1] >= x) & (events_comp[:, 1] < x + w)
-            mask_y_comp = (events_comp[:, 2] >= y) & (events_comp[:, 2] < y + h)
-            eventsROI_comp = events_comp[mask_x_comp & mask_y_comp]
+            mask_x_comp = (events_comp[:, 1] >= x_comp) & (events_comp[:, 1] < x_comp + w)
+            mask_y_comp = (events_comp[:, 2] >= y_comp) & (events_comp[:, 2] < y_comp + h)
+            mask_xy_comp = mask_x_comp & mask_y_comp
+            mask_xy_comp_np = mask_xy_comp.cpu().numpy()
+
+            # eventsROI_fxp = {
+            #     't': events_fxp['t'][mask_x_fxp & mask_y_fxp],
+            #     'x': events_fxp['x'][mask_x_fxp & mask_y_fxp],
+            #     'y': events_fxp['y'][mask_x_fxp & mask_y_fxp],
+            #     'p': events_fxp['p'][mask_x_fxp & mask_y_fxp]
+            # }
+            eventsROI_fxp = {
+                't': events_fxp['t'][mask_xy_comp_np],
+                'x': events_fxp['x'][mask_xy_comp_np],
+                'y': events_fxp['y'][mask_xy_comp_np],
+                'p': events_fxp['p'][mask_xy_comp_np]
+            }
+            eventsROI_comp = events_comp[mask_xy_comp]
 
             # print(f"[DEBUG] Batch : {len(eventsROI)} events in ROI")
-            if len(eventsROI["t"]) == 0:
+            if len(eventsROI_fxp["t"]) == 0:
                 print("No events in the ROI!")
                 continue
 
-            flow, flow_comp = self.optimize(eventsROI, eventsROI_comp, flow, flow_comp, maxIterations=self.maxIterations)
+            flow_fxp, flow_comp = self.optimize(eventsROI_fxp, eventsROI_comp, flow_fxp, flow_comp, maxIterations=self.maxIterations)
 
             # Obliczamy koszt dla oryginalnych zdarzeń
-            flow_zero = Fxp(np.zeros(self.numberParameters), signed=True, n_word=5, n_frac=32)
-            costOriginal, gradOriginal = self.calculate_cost(eventsROI, flow_zero)
+            flow_zero_fxp = Fxp(np.zeros(self.numberParameters), signed=True, n_word=64, n_frac=32)
+            flow_zero_comp = torch.zeros(self.numberParameters, dtype=torch.float64, device=torch.device(self.device))
+            costOriginal_fxp, costOriginal_comp, gradOriginal_fxp, gradOriginal_comp = self.calculate_cost(eventsROI_fxp, eventsROI_comp, flow_zero_fxp, flow_zero_comp)
 
             # Obliczamy koszt dla zdarzeń po przekształceniu flow
-            costWarped, gradWarped = self.calculate_cost(eventsROI, flow)
+            costWarped_fxp, costWarped_comp, gradWarped_fxp, gradWarped_comp = self.calculate_cost(eventsROI_fxp, eventsROI_comp, flow_fxp, flow_comp)
 
             # Wyświetlamy wartości wariancji (Fxp -> float dla debug)
-            print(f"Cost Original: {costOriginal}, Cost Warped: {costWarped}")
+            print(f"Cost Original Fxp: {costOriginal_fxp}, Cost Warped Fxp: {costWarped_fxp}")
+            print(f"Cost Original Comp: {costOriginal_comp}, Cost Warped Comp: {costWarped_comp}")
 
             # Obliczamy IWE dla wyświetlenia
-            iweOriginal, _ = self.calculate_iwe_and_iwe_deriv(events_fxp)
-            warped_events, _ = self.warp_events(events_fxp, flow, reference=0.5)
-            iweWarpedMiddle, _ = self.calculate_iwe_and_iwe_deriv(warped_events)
+            iweOriginal_fxp, iweOriginal_comp, _, _  = self.calculate_iwe_and_iwe_deriv(events_fxp, events_comp)
+            warped_events, warped_events_comp, _, _ = self.warp_events(events_fxp, events_comp, flow_fxp, flow_comp, reference=0.5)
+            iweWarpedMiddle_fxp, iweWarpedMiddle_comp, _, _ = self.calculate_iwe_and_iwe_deriv(warped_events, warped_events_comp)
 
             # Update ROI na podstawie flow (Fxp -> float)
-            x += flow[0]
-            y += flow[1]
-            oldROI = self.ROI
-            self.ROI = (x, y, w, h)
+            ts_comp = eventsROI_comp[:, 0]
+
+            maxTs_comp = ts_comp[-1]
+            minTs_comp = ts_comp[0]
+            tSpan_comp = maxTs_comp - minTs_comp
+
+            # x += flow[0].item() * tSpan
+            # y += flow[1].item() * tSpan
+            x_comp += flow_comp[0].item() * tSpan_comp/1024
+            y_comp += flow_comp[1].item() * tSpan_comp/1024
+            oldROI_comp = self.ROI_comp
+            self.ROI_comp = (x_comp, y_comp, w, h)
+
+            ts_fxp = eventsROI_fxp['t']
+            maxTs_fxp = ts_fxp[-1]
+            minTs_fxp = ts_fxp[0]
+            tSpan_fxp = maxTs_fxp - minTs_fxp
+            x_fxp += flow_fxp[0] * tSpan_fxp/1024
+            y_fxp += flow_fxp[1] * tSpan_fxp/1024
+
+            x_diff = np.abs(np.array(x_fxp, dtype=np.float64) - x_comp.cpu().numpy())
+            y_diff = np.abs(np.array(y_fxp, dtype=np.float64) - y_comp.cpu().numpy())
 
             # Wyświetlamy obrazy
-            self.display_iwe_roi(iweOriginal, self.ROI, oldROI)
-            self.display_iwe(iweWarpedMiddle)
+            self.display_iwe_roi(iweOriginal_comp, self.ROI_comp, oldROI_comp)
+            self.display_iwe(iweWarpedMiddle_comp)
 
             # Czekamy na naciśnięcie klawisza
             key = cv2.waitKey(0)
@@ -111,12 +143,13 @@ class Tracker:
         tsRef = Fxp(tsRef, signed=True, n_word=32, n_frac=1)  # z31c0u
         tsRef_comp = minTs_comp + tSpan_comp * reference  # float
 
-        dt = ts - tsRef
-        dt = Fxp(dt, signed=True, n_word=19, n_frac=1)  # z18c0u
-        dt_comp = events_comp[:, 0] - tsRef_comp  # float
+        dt = Fxp(ts - tsRef, signed=True, n_word=32, n_frac=11) / 1024  # 19c0u
+        # dt = (ts - tsRef) / 1024
+        dt = Fxp(dt, signed=True, n_word=20, n_frac=11)  # z18c0u
+        dt_comp = (events_comp[:, 0] - tsRef_comp) / 1024  # float
 
         dt_np = np.array(dt, dtype=np.float64)
-        dt_diff = np.abs(dt_np - dt_comp.cpu().numpy())
+        dt_diff = np.abs(dt_np - dt_comp.cpu().numpy()).sum()
 
         x_warped = events['x'] - dt * flow[0]
         y_warped = events['y'] - dt * flow[1]
@@ -140,7 +173,7 @@ class Tracker:
         if dt is None:
             dt = Fxp(np.zeros(len(events["t"])), signed=True, n_word=19, n_frac=0)
         if dt_comp is None:
-            dt_comp = torch.zeros(len(events_comp), dtype=torch.float64)
+            dt_comp = torch.zeros(len(events_comp), dtype=torch.float64, device=torch.device(self.device))
         dt_diff = np.abs(np.array(dt, dtype=np.float64) - dt_comp.cpu().numpy()).sum()
 
         # image = Fxp(np.zeros(int(self.height * self.width)), signed=False, n_word=32, n_frac=16)
@@ -512,7 +545,7 @@ class Tracker:
         
         return lossWarpedMiddle_fxp, lossWarpedMiddle_comp, gradDerivMiddle_fxp, gradDerivMiddle_comp
 
-    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=1/(2**24)):
+    def optimize(self, events, events_comp, flow0, flow_comp0, maxIterations=200, lr=1/(2**12)):
         flow_fxp = flow0
         flow_comp = flow_comp0
 
@@ -530,7 +563,10 @@ class Tracker:
 
             flow_diff_x = np.abs(np.array(flow_fxp[0], dtype=np.float64) - flow_comp[0].cpu().numpy()).sum()
             flow_diff_y = np.abs(np.array(flow_fxp[1], dtype=np.float64) - flow_comp[1].cpu().numpy()).sum()
-            print(f"Iteration {i}, loss_diff: {loss_diff}, Grad: ({grad_x_diff}, {grad_y_diff}), Flow diff: ({flow_diff_x}, {flow_diff_y})")
+            print(f"Iteration {i}, loss_fxp: {loss_fxp}, grad_fxp: ({grad_fxp[0]}, {grad_fxp[1]}), flow_fxp: ({flow_fxp[0]}, {flow_fxp[1]})")
+            print(f"Iteration {i}, loss_comp: {loss_comp}, grad_comp: ({grad_comp[0]}, {grad_comp[1]}), flow_comp: ({flow_comp[0]}, {flow_comp[1]})")
+            print(f"Iteration {i}, loss_diff: {loss_diff}, grad_diff: ({grad_x_diff}, {grad_y_diff}), flow_diff: ({flow_diff_x}, {flow_diff_y})")
+            print("-----------------------------------------------------")
             # if i % 10 == 0 or i == maxIterations - 1:
                 # print(f"Iteration {i}, Loss: {loss}, Flow: {flow}")
         
@@ -556,14 +592,16 @@ class Tracker:
 
     def display_iwe(self, image):
         # image: 2D lista Fxp
-        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
+        image_np = image.cpu().detach().numpy()
+        # image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
         image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         cv2.imshow("IWE Warped", image_np)
         cv2.waitKey(1)
 
     def display_iwe_roi(self, image, roi, oldROI):
         # image: 2D lista Fxp
-        image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
+        image_np = image.cpu().detach().numpy()
+        # image_np = np.array([[float(px.val) for px in row] for row in image], dtype=np.float32)
         image_np = cv2.normalize(image_np, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         x, y, w, h = roi
         old_x, old_y, old_w, old_h = oldROI
@@ -589,9 +627,11 @@ if __name__ == "__main__":
     # Translation shapes dataset
     # pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
     # pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
-    pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
-    pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
-    initialROI = (115, 29, 40, 40)  # (x, y, width, height)
+    # pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
+    # pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
+    pathEvents = "/home/vision/Datasets/Tracking/shapes_translation/eventsShort.txt"
+    pathCalib = "/home/vision/Datasets/Tracking/shapes_translation/calib.txt"
+    initialROI = [115, 29, 40, 40]  # (x, y, width, height)
     startTime = 0
 
     # Rotation shapes dataset
