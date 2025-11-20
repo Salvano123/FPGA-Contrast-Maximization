@@ -31,11 +31,14 @@ module process_events # (
     input wire [10:0] x_in,
     input wire [9:0]  y_in,
     input wire        p_in,
-    input wire [10:0] roi_x,
-    input wire [9:0]  roi_y,
+    input wire [10:0] roi_x_init,
+    input wire [9:0]  roi_y_init,
     input wire [10:0] roi_w,
     input wire [9:0]  roi_h
 );
+
+(* mark_debug = "true" *) reg signed [10:0] roi_x;
+(* mark_debug = "true" *) reg signed [9:0]  roi_y;
 wire [31:0] stored_events;
 wire        start_read;
 wire [53:0] dout;
@@ -53,8 +56,8 @@ wire [31:0] maxTs;
 wire [31:0] tSpan_inv;
 wire [31:0] tsRef;
 wire calc_ended;
-reg signed[39:0] vx = 40'h01_531d_c50d;
-reg signed[39:0] vy = 40'hfd_8c7a_ab98;
+(* mark_debug = "true" *) reg signed[39:0] vx = 40'h01_531d_c50d;
+(* mark_debug = "true" *) reg signed[39:0] vy = 40'hfd_8c7a_ab98;
 wire [32:0] t_warped;
 wire [43:0] x_warped;
 wire [42:0] y_warped;
@@ -101,11 +104,14 @@ wire [39:0] final_grad_y;
 wire        gradient_calc_done;
 wire signed [39:0] vx_new;
 wire signed [39:0] vy_new;
-wire        flow_valid;
+(* mark_debug = "true" *) wire        flow_valid;
+(* mark_debug = "true" *) reg         [7:0] iterations_num = 0;
+
+wire continue_loop = (iterations_num < MAX_ITERATIONS - 1);
 event_reader_mem read_roi_events (
     .clk(clk),
     .rst(rst),
-    .start_read(calc_ended||flow_valid),
+    .start_read(calc_ended || (flow_valid && continue_loop)),
     .stored_events(stored_events),
     .douta(dout),
     .valid_out(valid_out),
@@ -257,9 +263,30 @@ flow_calc flow_calculator(
     .flow_valid(flow_valid));
     
     always @(posedge clk) begin
-        if (flow_valid) begin
+        if (rst) begin
+            vx <= 40'h01_531d_c50d;
+            vy <= 40'hfd_8c7a_ab98;
+            roi_x <= roi_x_init; // Reset do wartoœci wejœciowych
+            roi_y <= roi_y_init;
+            iterations_num <= 0;
+        end 
+        else if (calc_ended) begin
+            iterations_num <= 0;
+        end
+        
+        else if (flow_valid) begin
             vx <= vx_new;
             vy <= vy_new;
+            
+            if (continue_loop) begin
+                iterations_num <= iterations_num + 1;
+            end else begin
+
+                roi_x <= roi_x + (vx_new >>> 32);
+                roi_y <= roi_y + (vy_new >>> 32);
+                
+            end
         end
     end
 endmodule
+

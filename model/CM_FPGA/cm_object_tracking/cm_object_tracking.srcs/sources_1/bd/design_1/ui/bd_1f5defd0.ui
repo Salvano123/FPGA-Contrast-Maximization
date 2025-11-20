@@ -1,0 +1,20 @@
+{
+   "ActiveEmotionalView":"Default View",
+   "Default View_ScaleFactor":"1.20203",
+   "Default View_TopLeft":"2,-170",
+   "ExpandedHierarchyInLayout":"",
+   "guistr":"# # String gsaved with Nlview 7.0r6  2020-01-29 bk=1.5227 VDI=41 GEI=36 GUI=JA:10.0 non-TLS-threadsafe
+#  -string -flagsOSRD
+preplace port port-id_led_alive -pg 1 -lvl 3 -x 770 -y -120 -defaultsOSRD
+preplace port port-id_fan_en -pg 1 -lvl 3 -x 770 -y -90 -defaultsOSRD
+preplace inst zynq_ultra_ps_e_0 -pg 1 -lvl 1 -x 300 -y -10 -defaultsOSRD
+preplace inst main_module_0 -pg 1 -lvl 2 -x 640 -y -100 -defaultsOSRD
+preplace netloc zynq_ultra_ps_e_0_pl_resetn0 1 1 1 530 -90n
+preplace netloc zynq_ultra_ps_e_0_pl_clk0 1 1 1 520 -110n
+preplace netloc main_module_0_led_alive 1 2 1 750 -120n
+preplace netloc main_module_0_fan_en 1 2 1 N -90
+levelinfo -pg 1 0 300 640 770
+pagesize -pg 1 -db -bbox -sgen 0 -230 880 180
+"
+}
+

@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="210,637.284 ns"></ZoomStartTime>
-      <ZoomEndTime time="210,695.585 ns"></ZoomEndTime>
-      <Cursor1Time time="210,646.884 ns"></Cursor1Time>
+      <ZoomStartTime time="22,982.368 ns"></ZoomStartTime>
+      <ZoomEndTime time="23,143.927 ns"></ZoomEndTime>
+      <Cursor1Time time="23,117.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
       <NameColumnWidth column_width="190"></NameColumnWidth>
-      <ValueColumnWidth column_width="90"></ValueColumnWidth>
+      <ValueColumnWidth column_width="80"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="189" />
+   <WVObjectSize size="190" />
    <wvobject fp_name="/tb_load_events/t_int" type="array">
       <obj_property name="ElementShortName">t_int[31:0]</obj_property>
       <obj_property name="ObjectShortName">t_int[31:0]</obj_property>
@@ -444,6 +444,7 @@
    <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/addr_in" type="array">
       <obj_property name="ElementShortName">addr_in[9:0]</obj_property>
       <obj_property name="ObjectShortName">addr_in[9:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/iwe_and_iwe_deriv/bank_w0/value_in" type="array">
       <obj_property name="ElementShortName">value_in[39:0]</obj_property>
@@ -574,6 +575,7 @@
    <wvobject fp_name="/tb_load_events/uut/gradient_calculator/addrb_out" type="array">
       <obj_property name="ElementShortName">addrb_out[9:0]</obj_property>
       <obj_property name="ObjectShortName">addrb_out[9:0]</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/gradient_calculator/iwe_mean" type="array">
       <obj_property name="ElementShortName">iwe_mean[39:0]</obj_property>
@@ -800,12 +802,12 @@
       <obj_property name="ObjectShortName">reading</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/flow_calculator/vx_new" type="array">
-      <obj_property name="ElementShortName">vx_new[31:0]</obj_property>
-      <obj_property name="ObjectShortName">vx_new[31:0]</obj_property>
+      <obj_property name="ElementShortName">vx_new[39:0]</obj_property>
+      <obj_property name="ObjectShortName">vx_new[39:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/flow_calculator/vy_new" type="array">
-      <obj_property name="ElementShortName">vy_new[31:0]</obj_property>
-      <obj_property name="ObjectShortName">vy_new[31:0]</obj_property>
+      <obj_property name="ElementShortName">vy_new[39:0]</obj_property>
+      <obj_property name="ObjectShortName">vy_new[39:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/flow_calculator/LR" type="array">
       <obj_property name="ElementShortName">LR[3:0]</obj_property>
@@ -816,11 +818,15 @@
       <obj_property name="ObjectShortName">flow_valid</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/vx" type="array">
-      <obj_property name="ElementShortName">vx[31:0]</obj_property>
-      <obj_property name="ObjectShortName">vx[31:0]</obj_property>
+      <obj_property name="ElementShortName">vx[39:0]</obj_property>
+      <obj_property name="ObjectShortName">vx[39:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/vy" type="array">
-      <obj_property name="ElementShortName">vy[31:0]</obj_property>
-      <obj_property name="ObjectShortName">vy[31:0]</obj_property>
+      <obj_property name="ElementShortName">vy[39:0]</obj_property>
+      <obj_property name="ObjectShortName">vy[39:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iterations_num" type="array">
+      <obj_property name="ElementShortName">iterations_num[7:0]</obj_property>
+      <obj_property name="ObjectShortName">iterations_num[7:0]</obj_property>
    </wvobject>
 </wave_config>
