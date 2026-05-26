@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="22,982.368 ns"></ZoomStartTime>
-      <ZoomEndTime time="23,143.927 ns"></ZoomEndTime>
-      <Cursor1Time time="23,117.000 ns"></Cursor1Time>
+      <ZoomStartTime time="10,130.203 ns"></ZoomStartTime>
+      <ZoomEndTime time="10,137.524 ns"></ZoomEndTime>
+      <Cursor1Time time="10,169.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="190"></NameColumnWidth>
-      <ValueColumnWidth column_width="80"></ValueColumnWidth>
+      <NameColumnWidth column_width="134"></NameColumnWidth>
+      <ValueColumnWidth column_width="64"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="190" />
+   <WVObjectSize size="220" />
    <wvobject fp_name="/tb_load_events/t_int" type="array">
       <obj_property name="ElementShortName">t_int[31:0]</obj_property>
       <obj_property name="ObjectShortName">t_int[31:0]</obj_property>
@@ -105,6 +105,114 @@
    <wvobject fp_name="/tb_load_events/p_in" type="logic">
       <obj_property name="ElementShortName">p_in</obj_property>
       <obj_property name="ObjectShortName">p_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/t_in" type="array">
+      <obj_property name="ElementShortName">t_in[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_in[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/x_in" type="array">
+      <obj_property name="ElementShortName">x_in[10:0]</obj_property>
+      <obj_property name="ObjectShortName">x_in[10:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/y_in" type="array">
+      <obj_property name="ElementShortName">y_in[9:0]</obj_property>
+      <obj_property name="ObjectShortName">y_in[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/p_in" type="logic">
+      <obj_property name="ElementShortName">p_in</obj_property>
+      <obj_property name="ObjectShortName">p_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/roi_x" type="array">
+      <obj_property name="ElementShortName">roi_x[10:0]</obj_property>
+      <obj_property name="ObjectShortName">roi_x[10:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/roi_y" type="array">
+      <obj_property name="ElementShortName">roi_y[9:0]</obj_property>
+      <obj_property name="ObjectShortName">roi_y[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/roi_w" type="array">
+      <obj_property name="ElementShortName">roi_w[10:0]</obj_property>
+      <obj_property name="ObjectShortName">roi_w[10:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/roi_h" type="array">
+      <obj_property name="ElementShortName">roi_h[9:0]</obj_property>
+      <obj_property name="ObjectShortName">roi_h[9:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/addr_read" type="array">
+      <obj_property name="ElementShortName">addr_read[12:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_read[12:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/read_mode" type="logic">
+      <obj_property name="ElementShortName">read_mode</obj_property>
+      <obj_property name="ObjectShortName">read_mode</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/stored_events" type="array">
+      <obj_property name="ElementShortName">stored_events[31:0]</obj_property>
+      <obj_property name="ObjectShortName">stored_events[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/dout" type="array">
+      <obj_property name="ElementShortName">dout[53:0]</obj_property>
+      <obj_property name="ObjectShortName">dout[53:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/read_en" type="logic">
+      <obj_property name="ElementShortName">read_en</obj_property>
+      <obj_property name="ObjectShortName">read_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/t_first" type="array">
+      <obj_property name="ElementShortName">t_first[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_first[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/t_last" type="array">
+      <obj_property name="ElementShortName">t_last[31:0]</obj_property>
+      <obj_property name="ObjectShortName">t_last[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/event_data" type="array">
+      <obj_property name="ElementShortName">event_data[53:0]</obj_property>
+      <obj_property name="ObjectShortName">event_data[53:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/delayed_event_data" type="array">
+      <obj_property name="ElementShortName">delayed_event_data[53:0]</obj_property>
+      <obj_property name="ObjectShortName">delayed_event_data[53:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/addr_write" type="array">
+      <obj_property name="ElementShortName">addr_write[12:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_write[12:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/we" type="logic">
+      <obj_property name="ElementShortName">we</obj_property>
+      <obj_property name="ObjectShortName">we</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/valid_in_d" type="logic">
+      <obj_property name="ElementShortName">valid_in_d</obj_property>
+      <obj_property name="ObjectShortName">valid_in_d</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/inside_roi" type="logic">
+      <obj_property name="ElementShortName">inside_roi</obj_property>
+      <obj_property name="ObjectShortName">inside_roi</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/r_read_en" type="logic">
+      <obj_property name="ElementShortName">r_read_en</obj_property>
+      <obj_property name="ObjectShortName">r_read_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/addr_bram" type="array">
+      <obj_property name="ElementShortName">addr_bram[12:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_bram[12:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/event_filter_and_writer/BATCH_SIZE" type="array">
+      <obj_property name="ElementShortName">BATCH_SIZE[31:0]</obj_property>
+      <obj_property name="ObjectShortName">BATCH_SIZE[31:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/BATCH_SIZE" type="array">
       <obj_property name="ElementShortName">BATCH_SIZE[31:0]</obj_property>
@@ -258,6 +366,18 @@
       <obj_property name="ElementShortName">t[31:0]</obj_property>
       <obj_property name="ObjectShortName">t[31:0]</obj_property>
       <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_deriv_coeff/t_warped" type="array">
+      <obj_property name="ElementShortName">t_warped[32:0]</obj_property>
+      <obj_property name="ObjectShortName">t_warped[32:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_deriv_coeff/x_warped" type="array">
+      <obj_property name="ElementShortName">x_warped[43:0]</obj_property>
+      <obj_property name="ObjectShortName">x_warped[43:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_load_events/uut/iwe_and_deriv_coeff/y_warped" type="array">
+      <obj_property name="ElementShortName">y_warped[42:0]</obj_property>
+      <obj_property name="ObjectShortName">y_warped[42:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_load_events/uut/warping_events/tsRef" type="array">
       <obj_property name="ElementShortName">tsRef[31:0]</obj_property>

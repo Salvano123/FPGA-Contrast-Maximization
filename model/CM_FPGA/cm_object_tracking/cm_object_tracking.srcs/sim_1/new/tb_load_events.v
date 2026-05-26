@@ -58,8 +58,8 @@ module tb_load_events();
         .x_in(x_in),
         .y_in(y_in),
         .p_in(p_in),
-        .roi_x(ROI_X),
-        .roi_y(ROI_Y),
+        .roi_x_init(ROI_X),
+        .roi_y_init(ROI_Y),
         .roi_w(ROI_W),
         .roi_h(ROI_H)
     );

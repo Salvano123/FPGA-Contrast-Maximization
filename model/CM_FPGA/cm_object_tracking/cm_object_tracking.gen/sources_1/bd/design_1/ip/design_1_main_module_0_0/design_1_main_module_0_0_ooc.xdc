@@ -52,6 +52,6 @@
 # #########################################################
 
 
-create_clock -period 5.625 -name pl_clk [get_ports pl_clk]
+create_clock -period 10 -name pl_clk [get_ports pl_clk]
 
 

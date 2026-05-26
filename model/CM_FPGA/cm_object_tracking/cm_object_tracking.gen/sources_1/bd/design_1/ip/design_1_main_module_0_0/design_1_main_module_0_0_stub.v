@@ -1,7 +1,7 @@
 // Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
 // --------------------------------------------------------------------------------
 // Tool Version: Vivado v.2022.2 (win64) Build 3671981 Fri Oct 14 05:00:03 MDT 2022
-// Date        : Thu Nov 20 23:08:39 2025
+// Date        : Sat Nov 22 10:34:24 2025
 // Host        : LAPTOP-7DQTTDDJ running 64-bit major release  (build 9200)
 // Command     : write_verilog -force -mode synth_stub
 //               c:/Users/hp/Documents/inz/model/CM_FPGA/cm_object_tracking/cm_object_tracking.gen/sources_1/bd/design_1/ip/design_1_main_module_0_0/design_1_main_module_0_0_stub.v

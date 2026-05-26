@@ -56,10 +56,8 @@
 //----------- Begin Cut here for INSTANTIATION Template ---// INST_TAG
 batch_0 your_instance_name (
   .clka(clka),    // input wire clka
-  .wea(wea),      // input wire [0 : 0] wea
   .addra(addra),  // input wire [12 : 0] addra
-  .dina(dina),    // input wire [53 : 0] dina
-  .douta(douta)  // output wire [53 : 0] douta
+  .douta(douta)  // output wire [63 : 0] douta
 );
 // INST_TAG_END ------ End INSTANTIATION Template ---------
 

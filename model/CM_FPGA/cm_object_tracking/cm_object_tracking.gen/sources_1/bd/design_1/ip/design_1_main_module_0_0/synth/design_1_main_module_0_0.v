@@ -62,7 +62,7 @@ module design_1_main_module_0_0 (
   fan_en
 );
 
-(* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME pl_clk, ASSOCIATED_RESET pl_resetn, FREQ_HZ 177776001, FREQ_TOLERANCE_HZ 0, PHASE 0.0, CLK_DOMAIN design_1_zynq_ultra_ps_e_0_0_pl_clk0, INSERT_VIP 0" *)
+(* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME pl_clk, ASSOCIATED_RESET pl_resetn, FREQ_HZ 99999001, FREQ_TOLERANCE_HZ 0, PHASE 0.0, CLK_DOMAIN design_1_zynq_ultra_ps_e_0_1_pl_clk0, INSERT_VIP 0" *)
 (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 pl_clk CLK" *)
 input wire pl_clk;
 (* X_INTERFACE_PARAMETER = "XIL_INTERFACENAME pl_resetn, POLARITY ACTIVE_LOW, INSERT_VIP 0" *)

@@ -34,7 +34,8 @@ module process_events # (
     input wire [10:0] roi_x_init,
     input wire [9:0]  roi_y_init,
     input wire [10:0] roi_w,
-    input wire [9:0]  roi_h
+    input wire [9:0]  roi_h,
+    output flow_valid_debug
 );
 
 (* mark_debug = "true" *) reg signed [10:0] roi_x;
@@ -288,5 +289,6 @@ flow_calc flow_calculator(
             end
         end
     end
+    assign flow_valid_debug = flow_valid;
 endmodule
 

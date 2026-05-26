@@ -40,8 +40,13 @@ module event_filter_mem #(
     output wire [53:0] dout,
     output wire        read_en,
     output reg [31:0] t_first,
-    output reg [31:0] t_last
+    output reg [31:0] t_last,
+    output we_debug,
+    output inside_roi_debug,
+    output [53:0] delayed_event_data_debug
+    
 );
+    
     wire [53:0] event_data = {t_in, x_in, y_in, p_in};
     wire [53:0] delayed_event_data;
     reg  [12:0] addr_write;
@@ -99,5 +104,9 @@ module event_filter_mem #(
         .dina(delayed_event_data),
         .douta(dout)
     );
+    
+        assign we_debug = we;
+        assign inside_roi_debug = inside_roi;
+        assign delayed_event_data_debug = delayed_event_data;
 endmodule
 
