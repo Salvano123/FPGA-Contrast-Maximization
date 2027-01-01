@@ -1,3 +1,4 @@
+import os
 from torchvision.transforms.functional import gaussian_blur
 from ShapeLoader_ref import ShapeLoader
 import numpy as np
@@ -192,20 +193,20 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes 
-    # pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
-    # pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
-    # pathEvents = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/events.txt"
-    # pathCalib = "/mnt/c/Users/k1234/Datasets/Tracking/shapes/shapes_translation/calib.txt"
-    pathEvents = "/home/vision/Datasets/Tracking/shapes_translation/eventsShort.txt"
-    pathCalib = "/home/vision/Datasets/Tracking/shapes_translation/calib.txt"
-    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    # pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    # pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
+    # pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    # pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
+    pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "eventsShort.txt")
+    pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
+    # pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    # pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 
     # Rotation shapes dataset
-    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\events.txt"
-    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\calib.txt"
+    # pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "events.txt")
+    # pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "calib.txt")
     # initialROI = (117, 17, 40, 40) # (x, y, width, height)
     # startTime = 7.61
 

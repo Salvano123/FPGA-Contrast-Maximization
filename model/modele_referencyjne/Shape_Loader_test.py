@@ -1,3 +1,4 @@
+import os
 import torch
 from fxpmath import Fxp
 from Tracker_fixed_point_numbers import Tracker  # upewnij się, że Tracker_fixed_point_numbers.py jest w tym samym folderze
@@ -9,8 +10,8 @@ if __name__ == "__main__":
 
     # Parametry inicjalne (identyczne jak w process_events)
     batch_size = 5000
-    pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-    pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
     initialROI = (115, 29, 40, 40)
     startTime = 0
 

@@ -1,3 +1,4 @@
+import os
 from torchvision.transforms.functional import gaussian_blur
 from ShapedLoader_fixed_point_numbers import ShapeLoader
 import numpy as np
@@ -361,14 +362,14 @@ if __name__ == "__main__":
     batch_size = 5000
 
     # Translation shapes dataset
-    pathEvents = "/mnt/Datasets/Tracking/Shapes/shapes_translation/events.txt"
-    pathCalib = "/mnt/Datasets/Tracking/Shapes/shapes_translation/calib.txt"
+    pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
     initialROI = (115, 29, 40, 40)  # (x, y, width, height)
     startTime = 0
 
     # Rotation shapes dataset
-    # pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\events.txt"
-    # pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Rotation\calib.txt"
+    # pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "events.txt")
+    # pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "calib.txt")
     # initialROI = (117, 17, 40, 40) # (x, y, width, height)
     # startTime = 7.61
 

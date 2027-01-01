@@ -1,3 +1,4 @@
+import os
 def create_single_batch_coe(input_filename, output_filename, batch_size=5000):
     print(f"Przetwarzanie pliku: {input_filename}...")
 
@@ -59,4 +60,4 @@ def create_single_batch_coe(input_filename, output_filename, batch_size=5000):
 
 # --- Uruchomienie ---
 # Upewnij się, że plik 'all_events.txt' istnieje i zawiera dane, które wkleiłeś
-create_single_batch_coe(r'C:\Users\hp\Documents\inz\model\Shapes_Translation\events_micro_sec.txt', 'batch1.coe', batch_size=5000)
+create_single_batch_coe(ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events_micro_sec.txt"), 'batch1.coe', batch_size=5000)

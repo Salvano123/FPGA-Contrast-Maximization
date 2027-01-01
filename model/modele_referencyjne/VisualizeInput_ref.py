@@ -1,3 +1,4 @@
+import os
 from ShapeLoader_ref import ShapeLoader
 import matplotlib
 import numpy as np  # tylko do obrazu, nie do przetwarzania eventów
@@ -6,8 +7,8 @@ import matplotlib.pyplot as plt
 matplotlib.use('TkAgg')  # lub 'QtAgg', 'Agg'
 batch_size = 2000
 
-pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
 
 shape_loader = ShapeLoader(pathEvents, pathCalib, 0)
 shape_loader.load_events()

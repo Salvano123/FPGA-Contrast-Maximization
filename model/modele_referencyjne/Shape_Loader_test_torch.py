@@ -1,3 +1,4 @@
+import os
 import numpy as np
 from fxpmath import Fxp
 import cv2
@@ -15,8 +16,8 @@ if __name__ == "__main__":
     print("Device:", device)
 
     batch_size = 5000
-    pathEvents = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\events.txt"
-    pathCalib = r"C:\Users\hp\Documents\inz\model\Shapes_Translation\calib.txt"
+    pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
     initialROI = (115, 29, 40, 40)  # (x, y, w, h)
     startTime = 0
 

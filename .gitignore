@@ -16,6 +16,8 @@
 __pycache__/
 *.pyc
 *.pdf
+~$*
+Nowy Dokument tekstowy.txt
 model/shapes_rotation/
 model/Shapes_Translation/
 .DS_Store
