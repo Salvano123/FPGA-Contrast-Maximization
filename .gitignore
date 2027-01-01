@@ -17,6 +17,6 @@ __pycache__/
 *.pyc
 *.pdf
 model/shapes_rotation/
-model/Shapes_Translation/images/
+model/Shapes_Translation/
 .DS_Store
 Thumbs.db
