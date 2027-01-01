@@ -417,8 +417,8 @@ if __name__ == "__main__":
     startTime = 0
 
     # Rotation shapes dataset
-    # pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "events.txt")
-    # pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "calib.txt")
+    # pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "events.txt")
+    # pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Rotation", "calib.txt")
     # initialROI = (117, 17, 40, 40) # (x, y, width, height)
     # startTime = 7.61
 

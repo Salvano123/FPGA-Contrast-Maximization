@@ -10,8 +10,8 @@ if __name__ == "__main__":
 
     # Parametry inicjalne (identyczne jak w process_events)
     batch_size = 5000
-    pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
-    pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
+    pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+    pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
     initialROI = (115, 29, 40, 40)
     startTime = 0
 

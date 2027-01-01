@@ -7,8 +7,8 @@ import matplotlib.pyplot as plt
 batch_size = 2000
 
 
-pathEvents = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
-pathCalib = ros.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
+pathEvents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "events.txt")
+pathCalib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Shapes_Translation", "calib.txt")
 
 shape_loader = ShapeLoader(pathEvents, pathCalib, 0)
 shape_loader.load_events()
